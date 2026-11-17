@@ -459,164 +459,199 @@ onBeforeUnmount(() => {
 
 <template>
   <section class="quiz-page">
-    <RouterLink class="back-link" :to="{ name: 'quiz-practice' }">
-      <span>←</span>
-      Back to Quiz Practice
-    </RouterLink>
-    <section
-      v-if="(supportsAIQuiz || isGeneratedQuiz) && topic"
-      class="quiz-mode-panel"
-      aria-label="Quiz type"
-      :aria-busy="isGenerating"
-    >
-      <div class="quiz-mode-description">
-        <p class="quiz-mode-label">
-          {{ isGeneratedQuiz ? "AI PRACTICE" : "STANDARD PRACTICE" }}
-        </p>
-
-        <p>
-          {{
-            isGeneratedQuiz
-              ? "Maira-generated 5 questions diye ei topic practice koro."
-              : "Existing questions practice koro, ba Maira diye notun quiz banao."
-          }}
-        </p>
-
-        <small v-if="isGeneratedQuiz">
-          Current quiz mode: {{ generatedModeLabel }}
-        </small>
-
-        <small v-if="isGeneratedQuiz && expiryLabel && !quizResult">
-          Submit before {{ expiryLabel }}.
-        </small>
-
-        <small v-if="generatedQuizUnavailable">
-          Ei quiz ar submit kora jabe na. Notun quiz generate koro.
-        </small>
-      </div>
-      <div
-        v-if="supportsAIQuiz && !isGeneratedQuiz"
-        class="learning-mode-control"
-      >
-        <label for="quiz-learning-mode">New AI quiz learning mode</label>
-
-        <select
-          id="quiz-learning-mode"
-          v-model="selectedLearningMode"
-          :disabled="isBusy"
-        >
-          <option value="personal_growth">Personal growth</option>
-          <option value="exam_preparation">Exam preparation</option>
-        </select>
-
-        <small>
-          Currently supports 5 Number Systems MCQs. Full board-format practice
-          is not available yet.
-        </small>
-      </div>
-
-      <div class="quiz-mode-actions">
-        <RouterLink
-          v-if="isGeneratedQuiz"
-          class="back-link"
-          :to="{ name: 'quiz-practice' }"
-        >
-          Choose another quiz →
-        </RouterLink>
-
-        <button
-          v-else-if="supportsAIQuiz"
-          type="button"
-          class="generate-quiz-button"
-          :disabled="isBusy"
-          @click="generateAIQuiz"
-        >
-          {{ isGenerating ? "Generating questions..." : "Generate AI quiz" }}
-        </button>
-      </div>
-
-      <p v-if="isGenerating" class="generation-message" role="status">
-        Maira questions toiri korche. Ektu opekkha koro…
-      </p>
-    </section>
-
-    <p v-if="isLoading" class="loading-message">Quiz loading...</p>
+    <p v-if="isLoading" class="loading-message" role="status">
+      Loading your quiz...
+    </p>
 
     <template v-else-if="topic">
       <Transition name="quiz-content" mode="out-in">
         <section v-if="!quizResult" key="quiz" class="quiz-attempt">
-          <section class="quiz-hero">
+          <header class="quiz-hero">
             <div>
               <p class="hero-label">
                 {{ isGeneratedQuiz ? "AI-GENERATED QUIZ" : "MINI QUIZ" }}
               </p>
-              <h1>
-                {{ generatedPracticeTopic || topic.title }}
-              </h1>
-              <p>
-                Shob question-er answer select koro, then submit kore result
-                dekho.
-              </p>
+
+              <h1>{{ generatedPracticeTopic || topic.title }}</h1>
+
+              <p>Select your answers, then submit to see your results.</p>
             </div>
 
             <div class="question-progress">
-              <strong>{{ answeredQuestionCount }}</strong>
-              <span>/ {{ questions.length }}</span>
+              <div>
+                <strong>{{ answeredQuestionCount }}</strong>
+                <span>/ {{ questions.length }}</span>
+              </div>
               <small>answered</small>
             </div>
+          </header>
+
+          <section
+            v-if="supportsAIQuiz || isGeneratedQuiz"
+            class="quiz-mode-panel"
+            aria-label="Quiz settings"
+            :aria-busy="isGenerating"
+          >
+            <div class="quiz-mode-description">
+              <template v-if="isGeneratedQuiz">
+                <span class="mode-pill">{{ generatedModeLabel }}</span>
+
+                <span v-if="expiryLabel" class="expiry-note">
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    aria-hidden="true"
+                  >
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M12 7v5l3 2" />
+                  </svg>
+                  Submit before {{ expiryLabel }}
+                </span>
+              </template>
+
+              <template v-else>
+                <span class="mode-pill">Standard practice</span>
+                <span class="mode-hint">
+                  Practise these questions or generate a new AI quiz.
+                </span>
+              </template>
+
+              <p v-if="generatedQuizUnavailable" class="unavailable-note">
+                This quiz can no longer be submitted. Generate a new quiz to
+                continue.
+              </p>
+            </div>
+
+            <div
+              v-if="supportsAIQuiz && !isGeneratedQuiz"
+              class="learning-mode-control"
+            >
+              <label for="quiz-learning-mode">
+                New AI quiz learning mode
+              </label>
+
+              <select
+                id="quiz-learning-mode"
+                v-model="selectedLearningMode"
+                :disabled="isBusy"
+              >
+                <option value="personal_growth">Personal growth</option>
+                <option value="exam_preparation">Exam preparation</option>
+              </select>
+
+              <small>
+                Supports 5 Number Systems MCQs. Full board-format practice is
+                not available yet.
+              </small>
+            </div>
+
+            <div class="quiz-mode-actions">
+              <RouterLink
+                v-if="isGeneratedQuiz"
+                class="back-link"
+                :to="{ name: 'quiz-practice' }"
+              >
+                Choose another quiz →
+              </RouterLink>
+
+              <button
+                v-else-if="supportsAIQuiz"
+                type="button"
+                class="generate-quiz-button"
+                :disabled="isBusy"
+                @click="generateAIQuiz"
+              >
+                {{
+                  isGenerating ? "Generating questions..." : "Generate AI quiz"
+                }}
+              </button>
+            </div>
+
+            <p v-if="isGenerating" class="generation-message" role="status">
+              Maira is preparing your questions. Please wait…
+            </p>
           </section>
 
           <form class="quiz-form" @submit.prevent="submitQuiz">
-            <article
-              v-for="(question, index) in questions"
-              :key="question.id"
-              class="question-card"
+            <div
+              class="questions-scroll"
+              tabindex="0"
+              aria-label="Quiz questions"
             >
-              <div class="question-title">
-                <span>{{ index + 1 }}</span>
+              <article
+                v-for="(question, index) in questions"
+                :key="question.id"
+                class="question-card"
+              >
+                <div class="question-title">
+                  <span>{{ index + 1 }}</span>
 
-                <div>
-                  <p>QUESTION {{ index + 1 }}</p>
-                  <h2>{{ question.question_text }}</h2>
+                  <div>
+                    <p>QUESTION {{ index + 1 }}</p>
+                    <h2>{{ question.question_text }}</h2>
+                  </div>
                 </div>
-              </div>
 
-              <div class="option-list">
-                <label
-                  v-for="option in question.options"
-                  :key="option.key"
-                  class="option"
-                  :class="{
-                    selected: selectedAnswers[question.id] === option.key,
-                  }"
-                >
-                  <input
-                    v-model="selectedAnswers[question.id]"
-                    :name="`question-${question.id}`"
-                    type="radio"
-                    :value="option.key"
-                    :disabled="isBusy || generatedQuizUnavailable"
-                  />
+                <div class="option-list">
+                  <label
+                    v-for="option in question.options"
+                    :key="option.key"
+                    class="option"
+                    :class="{
+                      selected: selectedAnswers[question.id] === option.key,
+                    }"
+                  >
+                    <input
+                      v-model="selectedAnswers[question.id]"
+                      :name="`question-${question.id}`"
+                      type="radio"
+                      :value="option.key"
+                      :disabled="isBusy || generatedQuizUnavailable"
+                    />
 
-                  <span class="option-key">{{ option.key }}</span>
-                  <span class="option-text">{{ option.text }}</span>
-                  <span class="check-mark">✓</span>
-                </label>
-              </div>
-            </article>
+                    <span class="option-key">{{ option.key }}</span>
+                    <span class="option-text">{{ option.text }}</span>
+                    <span class="check-mark" aria-hidden="true">✓</span>
+                  </label>
+                </div>
+              </article>
+            </div>
 
             <section class="submit-panel">
-              <div>
-                <p>Ready to check your understanding?</p>
-                <small>
+              <div class="submit-summary">
+                <p>
                   {{ answeredQuestionCount }} of {{ questions.length }}
                   questions answered
-                </small>
+                </p>
+              </div>
+
+              <div
+                class="answer-progress-track"
+                role="progressbar"
+                aria-label="Questions answered"
+                :aria-valuenow="answeredQuestionCount"
+                :aria-valuemin="0"
+                :aria-valuemax="questions.length || 1"
+              >
+                <span
+                  :style="{
+                    width: `${
+                      questions.length
+                        ? (answeredQuestionCount / questions.length) * 100
+                        : 0
+                    }%`,
+                  }"
+                ></span>
               </div>
 
               <button type="submit" :disabled="!canSubmit || isSubmitting">
-                {{ isSubmitting ? "Checking..." : "Submit quiz" }}
-                <span>→</span>
+                {{ isSubmitting ? "Checking..." : "Submit answers" }}
+                <span aria-hidden="true">→</span>
               </button>
             </section>
           </form>
@@ -677,6 +712,48 @@ onBeforeUnmount(() => {
             </div>
           </section>
 
+          <section
+            v-if="supportsAIQuiz && !isGeneratedQuiz"
+            class="quiz-mode-panel"
+            aria-label="Generate another practice quiz"
+            :aria-busy="isGenerating"
+          >
+            <div class="learning-mode-control">
+              <label for="result-quiz-learning-mode">
+                New AI quiz learning mode
+              </label>
+
+              <select
+                id="result-quiz-learning-mode"
+                v-model="selectedLearningMode"
+                :disabled="isBusy"
+              >
+                <option value="personal_growth">Personal growth</option>
+                <option value="exam_preparation">Exam preparation</option>
+              </select>
+
+              <small>
+                Supports 5 Number Systems MCQs. Full board-format practice is
+                not available yet.
+              </small>
+            </div>
+
+            <button
+              type="button"
+              class="generate-quiz-button"
+              :disabled="isBusy"
+              @click="generateAIQuiz"
+            >
+              {{
+                isGenerating ? "Generating questions..." : "Generate AI quiz"
+              }}
+            </button>
+
+            <p v-if="isGenerating" class="generation-message" role="status">
+              Maira is preparing your questions. Please wait…
+            </p>
+          </section>
+
           <div class="result-heading">
             <div>
               <p class="eyebrow">ANSWER REVIEW</p>
@@ -713,7 +790,7 @@ onBeforeUnmount(() => {
       </Transition>
     </template>
 
-    <p v-if="errorMessage" class="error-message">
+    <p v-if="errorMessage" class="error-message" role="alert">
       {{ errorMessage }}
     </p>
   </section>
@@ -1508,5 +1585,407 @@ onBeforeUnmount(() => {
 .quiz-page .ask-link:hover {
   background: #650000;
   color: #fff;
+}
+/* Updated quiz workspace */
+
+.quiz-page {
+  width: 100%;
+  max-width: 90rem;
+  margin-inline: auto;
+  gap: 0.85rem;
+  color: var(--text-primary);
+  font-family: system-ui, sans-serif;
+}
+
+.quiz-page,
+.quiz-page *,
+.quiz-page *::before,
+.quiz-page *::after {
+  box-sizing: border-box;
+}
+
+.quiz-page > .back-link {
+  flex-shrink: 0;
+  padding: 0.55rem 0.85rem;
+  border: 1px solid var(--border-color);
+  background: var(--surface-color);
+  color: var(--accent-color);
+  font-size: 0.8rem;
+}
+
+.quiz-page > .back-link:hover {
+  background: var(--nav-hover);
+  color: var(--accent-color);
+}
+
+.quiz-attempt {
+  min-width: 0;
+  gap: 0.85rem;
+}
+
+.quiz-hero,
+:global(.dark-theme) .quiz-hero {
+  min-height: 0;
+  padding: 1.25rem 1.5rem;
+  gap: 1.5rem;
+  border-color: #1268ef;
+  border-radius: 1.1rem;
+  background:
+    radial-gradient(
+      ellipse at 100% 0%,
+      rgb(255 255 255 / 12%),
+      transparent 60%
+    ),
+    linear-gradient(110deg, #0646f5, #168cf7);
+}
+
+.quiz-hero > div:first-child {
+  max-width: none;
+  min-width: 0;
+}
+
+.quiz-hero .hero-label,
+.quiz-hero h1,
+:global(.dark-theme) .quiz-hero h1 {
+  color: #facc15;
+}
+
+.quiz-hero h1 {
+  font-size: clamp(1.5rem, 2.6vw, 2.2rem);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.quiz-hero p:not(.hero-label),
+:global(.dark-theme) .quiz-hero p:not(.hero-label) {
+  color: #fff;
+  font-size: 0.9rem;
+}
+
+.question-progress {
+  width: auto;
+  height: auto;
+  min-width: 8rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid rgb(255 255 255 / 55%);
+  border-radius: 0.9rem;
+  background: #eaf3ff;
+  box-shadow: none;
+  color: #172554;
+  transform: none;
+}
+
+.question-progress > div {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+}
+
+.question-progress strong {
+  font-size: 1.65rem;
+}
+
+.question-progress span {
+  margin: 0;
+  color: #172554;
+  font-size: 1rem;
+}
+
+.question-progress small {
+  margin-top: 0.2rem;
+  color: #2450db;
+  font-size: 0.65rem;
+}
+
+.quiz-mode-panel {
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  box-shadow: 0 0.3rem 0.8rem rgb(29 78 216 / 4%);
+}
+
+.quiz-mode-description {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  flex: 1 1 14rem;
+}
+
+.mode-pill {
+  display: inline-flex;
+  padding: 0.35rem 0.65rem;
+  border-radius: 0.55rem;
+  background: var(--nav-hover);
+  color: var(--accent-color);
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: capitalize;
+}
+
+.expiry-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--text-primary);
+  font-size: 0.8rem;
+}
+
+.expiry-note svg {
+  flex-shrink: 0;
+}
+
+.mode-hint {
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+}
+
+.unavailable-note {
+  flex-basis: 100%;
+  margin: 0;
+  color: #dc2626;
+  font-size: 0.8rem;
+  line-height: 1.6;
+}
+
+.quiz-mode-actions .back-link {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border-color);
+  background: var(--surface-color);
+  color: var(--accent-color);
+  font-size: 0.78rem;
+}
+
+.quiz-mode-actions .back-link:hover {
+  background: var(--nav-hover);
+  color: var(--accent-color);
+}
+
+.quiz-form {
+  min-width: 0;
+  min-height: 0;
+  gap: 0.85rem;
+}
+
+.questions-scroll {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  min-width: 0;
+  padding: 0.35rem;
+  border: 1px solid var(--border-color);
+  border-radius: 1.1rem;
+  background: var(--page-background);
+}
+
+.question-card {
+  min-width: 0;
+  margin: 0;
+  padding: 1.15rem;
+  box-shadow: 0 0.3rem 0.8rem rgb(29 78 216 / 5%);
+}
+
+.question-title {
+  margin-bottom: 1rem;
+}
+
+.question-title > div {
+  min-width: 0;
+}
+
+.question-title h2 {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.option-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 0.75rem;
+}
+
+.option {
+  position: relative;
+  min-width: 0;
+  min-height: 4rem;
+  padding: 0.85rem;
+}
+
+.option-text {
+  min-width: 0;
+  font-size: 0.88rem;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.option:focus-within {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 3px;
+}
+
+.option:has(input:disabled) {
+  cursor: not-allowed;
+}
+
+.submit-panel {
+  flex-shrink: 0;
+  padding: 0.85rem 1rem;
+  gap: 1rem;
+  background: var(--surface-color);
+  box-shadow: 0 0.3rem 0.8rem rgb(29 78 216 / 5%);
+}
+
+.submit-summary p {
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.answer-progress-track {
+  flex: 1;
+  min-width: 3rem;
+  height: 0.5rem;
+  border-radius: 99px;
+  background: var(--nav-hover);
+  overflow: hidden;
+}
+
+.answer-progress-track > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #2450db, #60a5fa);
+}
+
+.submit-panel button {
+  padding: 0.7rem 1rem;
+  font-size: 0.82rem;
+}
+
+.questions-scroll:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 3px;
+}
+
+/* Desktop: questions scroll, submit stays visible */
+
+@media (min-width: 1100px) {
+  :global(.has-sidebar:has(.quiz-page) .app-content) {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    min-height: 0;
+    box-sizing: border-box;
+  }
+
+  :global(.has-sidebar:has(.quiz-page) .app-topbar) {
+    position: relative;
+    flex-shrink: 0;
+    margin-bottom: 0.65rem;
+  }
+
+  :global(.has-sidebar:has(.quiz-page) .page-transition-wrapper) {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .quiz-page {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .quiz-page > .loading-message,
+  .quiz-page > .error-message {
+    flex-shrink: 0;
+  }
+
+  .quiz-attempt {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .quiz-attempt > .quiz-hero,
+  .quiz-attempt > .quiz-mode-panel {
+    flex-shrink: 0;
+  }
+
+  .quiz-form {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .questions-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0.75rem;
+  }
+
+  .result-section {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    align-content: start;
+    padding: 0.3rem;
+  }
+}
+
+@media (min-width: 1100px) and (max-height: 780px) {
+  .quiz-hero {
+    padding: 0.85rem 1.15rem;
+  }
+
+  .quiz-hero h1 {
+    font-size: 1.65rem;
+  }
+
+  .quiz-hero p:not(.hero-label) {
+    font-size: 0.8rem;
+  }
+
+  .quiz-mode-panel {
+    padding: 0.55rem 0.85rem;
+  }
+
+  .question-progress {
+    padding: 0.6rem 0.85rem;
+  }
+}
+
+@media (max-width: 680px) {
+  .quiz-hero {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.85rem;
+    padding: 1rem;
+  }
+
+  .question-progress {
+    align-self: center;
+    min-width: 5rem;
+    padding: 0.65rem;
+  }
+
+  .option-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .submit-panel {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .answer-progress-track {
+    flex: none;
+    width: 100%;
+  }
 }
 </style>

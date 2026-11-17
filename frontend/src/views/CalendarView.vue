@@ -469,7 +469,7 @@ async function refreshAfterMutation() {
     await fetchEvents();
   } catch {
     errorMessage.value =
-      "Your change was saved, but the calendar refresh failed. Click Refresh.";
+      "Your change was saved, but the calendar could not reload. Reload this page to see the latest events.";
   }
 }
 
@@ -562,8 +562,8 @@ onMounted(refreshEvents);
 
 <template>
   <section class="calendar-page" :aria-busy="busy">
-    <header class="heading-row">
-      <div>
+    <header class="heading-row calendar-hero">
+      <div class="hero-copy">
         <p class="eyebrow">MY CALENDAR</p>
         <h1>Plan your activities</h1>
         <p class="description">
@@ -571,9 +571,43 @@ onMounted(refreshEvents);
         </p>
       </div>
 
-      <button type="button" :disabled="busy" @click="refreshEvents">
-        {{ busy ? "Please wait..." : "Refresh" }}
-      </button>
+      <svg
+        class="calendar-hero-art"
+        width="170"
+        height="130"
+        viewBox="0 0 170 130"
+        fill="none"
+        aria-hidden="true"
+      >
+        <ellipse cx="87" cy="120" rx="66" ry="7" fill="#0641C4" opacity=".3" />
+        <path d="m110 24 35 90H67l24-90h19Z" fill="#1743BE" />
+        <rect x="25" y="22" width="105" height="94" rx="12" fill="#1743BE" />
+        <rect x="20" y="16" width="105" height="94" rx="12" fill="#FFFFFF" />
+        <path
+          d="M20 28a12 12 0 0 1 12-12h81a12 12 0 0 1 12 12v16H20V28Z"
+          fill="#6EA3FF"
+        />
+        <path
+          d="M42 25V14a7 7 0 0 1 14 0v11m29 0V14a7 7 0 0 1 14 0v11"
+          stroke="#FACC15"
+          stroke-width="6"
+          stroke-linecap="round"
+        />
+        <g fill="#DFE9FF">
+          <rect x="34" y="54" width="17" height="15" rx="3" />
+          <rect x="63" y="54" width="17" height="15" rx="3" />
+          <rect x="92" y="54" width="17" height="15" rx="3" />
+          <rect x="34" y="80" width="17" height="15" rx="3" />
+          <rect x="92" y="80" width="17" height="15" rx="3" />
+        </g>
+        <rect x="63" y="80" width="17" height="15" rx="3" fill="#FACC15" />
+        <path
+          d="m141 27 5-8m2 21 9-2"
+          stroke="#FACC15"
+          stroke-width="4"
+          stroke-linecap="round"
+        />
+      </svg>
     </header>
 
     <p v-if="errorMessage" class="error" role="alert">
@@ -584,327 +618,266 @@ onMounted(refreshEvents);
       {{ successMessage }}
     </p>
 
-    <section class="panel">
-      <div class="heading-row">
-        <h2>{{ monthLabel }}</h2>
+    <p v-if="busy" class="calendar-loading" role="status">Please wait…</p>
 
-        <div class="actions">
-          <button
-            type="button"
-            :disabled="busy"
-            aria-label="Previous month"
-            @click="changeMonth(-1)"
-          >
-            Previous
-          </button>
+    <div class="calendar-workspace">
+      <section class="panel month-panel">
+        <div class="heading-row">
+          <h2>{{ monthLabel }}</h2>
 
-          <button type="button" :disabled="busy" @click="goToToday">
-            Today
-          </button>
+          <div class="actions month-actions">
+            <button
+              type="button"
+              :disabled="busy"
+              aria-label="Previous month"
+              @click="changeMonth(-1)"
+            >
+              ‹ Previous
+            </button>
 
-          <button
-            type="button"
-            :disabled="busy"
-            aria-label="Next month"
-            @click="changeMonth(1)"
-          >
-            Next
-          </button>
+            <button
+              type="button"
+              class="today-button"
+              :disabled="busy"
+              @click="goToToday"
+            >
+              Today
+            </button>
+
+            <button
+              type="button"
+              :disabled="busy"
+              aria-label="Next month"
+              @click="changeMonth(1)"
+            >
+              Next ›
+            </button>
+          </div>
         </div>
-      </div>
 
-      <div class="calendar-grid">
-        <span v-for="day in weekdays" :key="day" class="weekday">
-          {{ day }}
-        </span>
-
-        <button
-          v-for="day in days"
-          :key="day.key"
-          type="button"
-          class="day"
-          :class="{
-            muted: !day.inMonth,
-            selected: selectedDate === day.key,
-            today: day.today,
-          }"
-          :disabled="busy"
-          :aria-pressed="selectedDate === day.key"
-          :aria-label="`${day.key}: ${day.events.length} events`"
-          @click="selectedDate = day.key"
-        >
-          <strong>{{ day.number }}</strong>
-
-          <span v-if="day.events.length" class="event-count">
-            {{ day.events.length }}
-            <span class="count-label">events</span>
+        <div class="calendar-grid">
+          <span v-for="day in weekdays" :key="day" class="weekday">
+            {{ day }}
           </span>
-        </button>
-      </div>
-    </section>
 
-    <section class="panel">
-      <div class="heading-row">
-        <h2>Events · {{ selectedDate }}</h2>
-
-        <div class="actions">
           <button
+            v-for="day in days"
+            :key="day.key"
             type="button"
-            class="primary"
+            class="day"
+            :class="{
+              muted: !day.inMonth,
+              selected: selectedDate === day.key,
+              today: day.today,
+              'has-events': day.events.length > 0,
+            }"
             :disabled="busy"
-            @click="openCreate"
+            :aria-pressed="selectedDate === day.key"
+            :aria-label="`${day.key}: ${day.events.length} events`"
+            @click="selectedDate = day.key"
           >
-            Add manually
-          </button>
+            <strong>{{ day.number }}</strong>
 
-          <button type="button" :disabled="busy" @click="openMaira()">
-            Ask Maira
+            <span v-if="day.events.length" class="event-count">
+              {{ day.events.length }}
+              <span class="count-label">events</span>
+            </span>
           </button>
         </div>
-      </div>
+      </section>
 
-      <p v-if="!busy && selectedEvents.length === 0" class="description">
-        No events, assigned quizzes or class exams on this date.
-      </p>
-
-      <div class="event-list">
-        <article
-          v-for="event in selectedEvents"
-          :key="event.calendarKey"
-          class="event-card"
-          :class="{ 'assignment-card': event.kind !== 'personal' }"
-        >
+      <div class="calendar-details">
+        <section class="panel events-panel">
           <div class="heading-row">
-            <h3>{{ event.title }}</h3>
+            <h2>Events · {{ selectedDate }}</h2>
 
-            <span class="event-kind">
-              {{
-                event.kind === "quiz_assignment"
-                  ? "Assigned quiz"
-                  : event.kind === "class_exam"
-                    ? "Class exam"
-                    : "Personal"
-              }}
-            </span>
+            <button
+              type="button"
+              class="primary"
+              :disabled="busy"
+              @click="openCreate"
+            >
+              + Create event
+            </button>
           </div>
 
-          <template v-if="event.kind === 'quiz_assignment'">
-            <p class="description">
-              {{ event.classroom_name }} · {{ event.question_count }} questions
-            </p>
-
-            <p class="description">
-              Available from: {{ formatTime(event.starts_at) }}
-              <br />
-              Deadline: {{ formatTime(event.ends_at) }}
-              <br />
-              Review from: {{ formatTime(event.review_at) }}
-            </p>
-
-            <p class="description">
-              Attempt time limit: {{ event.time_limit_minutes }} minutes ·
-              Allowed attempts: {{ event.max_attempts }}
-            </p>
-
-            <p class="description">
-              This calendar entry shows the official quiz availability window.
-            </p>
-
-            <button type="button" :disabled="busy" @click="openQuizPage">
-              {{
-                store.state.auth.currentUser?.role === "teacher"
-                  ? "Open teacher quizzes"
-                  : "Open assigned quizzes"
-              }}
-            </button>
-          </template>
-          <template v-else-if="event.kind === 'class_exam'">
-            <p class="description">
-              {{ event.classroom_name }} · Total marks:
-              {{ event.total_marks }}
-            </p>
-
-            <p class="description">
-              Starts: {{ formatTime(event.starts_at) }}
-              <br />
-              Ends: {{ formatTime(event.ends_at) }}
-            </p>
-
-            <p v-if="event.description" class="event-description">
-              {{ event.description }}
-            </p>
-
-            <p class="description">
-              {{
-                event.results_published_at
-                  ? "Results published."
-                  : "Results have not been published yet."
-              }}
-            </p>
-
-            <p class="description">
-              Official class exam schedule. The exam takes place outside this
-              app.
-            </p>
-          </template>
-
-          <template v-else>
-            <p class="description">
-              {{ formatTime(event.starts_at) }} —
-              {{ formatTime(event.ends_at) }}
-            </p>
-
-            <p v-if="event.description" class="event-description">
-              {{ event.description }}
-            </p>
-
-            <div class="actions">
-              <button type="button" :disabled="busy" @click="openEdit(event)">
-                Edit manually
-              </button>
-
-              <button type="button" :disabled="busy" @click="openMaira(event)">
-                Update with Maira
-              </button>
+          <!-- Create/Edit form appears above the event list -->
+          <section v-if="editorOpen" class="event-editor">
+            <div class="heading-row">
+              <h3>{{ editingId ? "Edit event" : "Create event" }}</h3>
 
               <button
                 type="button"
-                class="delete"
                 :disabled="busy"
-                @click="deleteEvent(event)"
+                @click="editorOpen = false"
               >
-                Delete
+                Cancel
               </button>
             </div>
-          </template>
-        </article>
-      </div>
-    </section>
 
-    <section v-if="assistantOpen" class="panel">
-      <div class="heading-row">
-        <h2>
-          {{ assistantTarget ? "Update with Maira" : "Create with Maira" }}
-        </h2>
+            <p class="description">Enter times in {{ timezoneName }}.</p>
 
-        <button type="button" :disabled="busy" @click="resetAssistant">
-          Cancel
-        </button>
-      </div>
+            <form @submit.prevent="saveEvent">
+              <fieldset :disabled="busy" class="form-grid">
+                <label class="wide">
+                  Title
+                  <input v-model="title" required maxlength="150" />
+                </label>
 
-      <p v-if="assistantTarget" class="description">
-        Updating: <strong>{{ assistantTarget.title }}</strong>
-      </p>
+                <label class="wide">
+                  Description (optional)
+                  <textarea
+                    v-model="description"
+                    maxlength="2000"
+                    rows="3"
+                  ></textarea>
+                </label>
 
-      <p class="description">
-        {{
-          assistantTarget
-            ? "Ei event-e ki change korte chao bolo."
-            : "Activity, date, start time ar end time bolo."
-        }}
-        Complete request hole Maira automatically save korbe. Times use
-        {{ timezoneName }}.
-      </p>
+                <label>
+                  Starts at
+                  <input v-model="startsAt" type="datetime-local" required />
+                </label>
 
-      <form @submit.prevent="askMaira">
-        <fieldset :disabled="busy">
-          <label>
-            Your request
-            <textarea
-              v-model="assistantMessage"
-              required
-              :readonly="pendingMairaCreate !== null"
-              maxlength="1000"
-              rows="3"
-              :placeholder="
-                assistantTarget
-                  ? 'Ei event kalke rat 9ta theke 10tay move koro'
-                  : 'Kalke rat 8ta theke 9ta Math practice-er event banao'
-              "
-            ></textarea>
-          </label>
+                <label>
+                  Ends at
+                  <input v-model="endsAt" type="datetime-local" required />
+                </label>
 
-          <button
-            type="submit"
-            class="primary assistant-button"
-            :disabled="busy || !assistantMessage.trim()"
+                <button type="submit" class="primary wide">
+                  {{ busy ? "Saving..." : "Save event" }}
+                </button>
+              </fieldset>
+            </form>
+          </section>
+
+          <p
+            v-if="!busy && selectedEvents.length === 0"
+            class="description calendar-empty"
           >
-            {{
-              busy
-                ? "Please wait..."
-                : pendingMairaCreate
-                  ? "Retry save"
-                  : assistantTarget
-                    ? "Update with Maira"
-                    : "Create with Maira"
-            }}
-          </button>
-        </fieldset>
-      </form>
+            No events, assigned quizzes or class exams on this date.
+          </p>
 
-      <div v-if="assistantQuestion" role="status">
-        <p class="assistant-question">{{ assistantQuestion }}</p>
+          <div class="event-list">
+            <article
+              v-for="event in selectedEvents"
+              :key="event.calendarKey"
+              class="event-card"
+              :class="{
+                'assignment-card': event.kind !== 'personal',
+                'class-exam-card': event.kind === 'class_exam',
+              }"
+            >
+              <div class="heading-row">
+                <h3>{{ event.title }}</h3>
 
-        <p class="description">
-          Tomar request-e missing information add kore abar submit koro.
-        </p>
+                <span class="event-kind">
+                  {{
+                    event.kind === "quiz_assignment"
+                      ? "Assigned quiz"
+                      : event.kind === "class_exam"
+                        ? "Class exam"
+                        : "Personal"
+                  }}
+                </span>
+              </div>
+
+              <template v-if="event.kind === 'quiz_assignment'">
+                <p class="description">
+                  {{ event.classroom_name }} ·
+                  {{ event.question_count }} questions
+                </p>
+
+                <div class="event-times">
+                  <p>Available from: {{ formatTime(event.starts_at) }}</p>
+                  <p>Deadline: {{ formatTime(event.ends_at) }}</p>
+                  <p>Review from: {{ formatTime(event.review_at) }}</p>
+                </div>
+
+                <p class="description">
+                  Attempt time limit: {{ event.time_limit_minutes }} minutes ·
+                  Allowed attempts: {{ event.max_attempts }}
+                </p>
+
+                <p class="event-footnote">
+                  This calendar entry shows the official quiz availability
+                  window.
+                </p>
+
+                <button type="button" :disabled="busy" @click="openQuizPage">
+                  {{
+                    store.state.auth.currentUser?.role === "teacher"
+                      ? "Open teacher quizzes"
+                      : "Open assigned quizzes"
+                  }}
+                </button>
+              </template>
+
+              <template v-else-if="event.kind === 'class_exam'">
+                <p class="description">
+                  {{ event.classroom_name }} · Total marks:
+                  {{ event.total_marks }}
+                </p>
+
+                <div class="event-times">
+                  <p>Starts: {{ formatTime(event.starts_at) }}</p>
+                  <p>Ends: {{ formatTime(event.ends_at) }}</p>
+                </div>
+
+                <p v-if="event.description" class="event-description">
+                  {{ event.description }}
+                </p>
+
+                <p
+                  class="exam-result-note"
+                  :class="{ published: event.results_published_at }"
+                >
+                  {{
+                    event.results_published_at
+                      ? "Results published."
+                      : "Results have not been published yet."
+                  }}
+                </p>
+
+                <p class="event-footnote">
+                  Official class exam schedule. The exam takes place outside
+                  this app.
+                </p>
+              </template>
+
+              <template v-else>
+                <div class="event-times">
+                  <p>Starts: {{ formatTime(event.starts_at) }}</p>
+                  <p>Ends: {{ formatTime(event.ends_at) }}</p>
+                </div>
+
+                <p v-if="event.description" class="event-description">
+                  {{ event.description }}
+                </p>
+
+                <div class="actions personal-actions">
+                  <button
+                    type="button"
+                    :disabled="busy"
+                    @click="openEdit(event)"
+                  >
+                    Edit event
+                  </button>
+
+                  <button
+                    type="button"
+                    class="delete"
+                    :disabled="busy"
+                    @click="deleteEvent(event)"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </template>
+            </article>
+          </div>
+        </section>
       </div>
-
-      <p v-if="errorMessage" class="error" role="alert">
-        {{ errorMessage }}
-      </p>
-    </section>
-
-    <section v-if="editorOpen" class="panel">
-      <div class="heading-row">
-        <h2>{{ editingId ? "Edit manually" : "Add manually" }}</h2>
-
-        <button type="button" :disabled="busy" @click="editorOpen = false">
-          Cancel
-        </button>
-      </div>
-
-      <p class="description">
-        Enter times in {{ timezoneName }}. If an event changed elsewhere,
-        refresh the calendar and reopen Edit before saving again.
-      </p>
-
-      <p v-if="errorMessage" class="error" role="alert">
-        {{ errorMessage }}
-      </p>
-
-      <form @submit.prevent="saveEvent">
-        <fieldset :disabled="busy" class="form-grid">
-          <label class="wide">
-            Title
-            <input v-model="title" required maxlength="150" />
-          </label>
-
-          <label class="wide">
-            Description (optional)
-            <textarea
-              v-model="description"
-              maxlength="2000"
-              rows="3"
-            ></textarea>
-          </label>
-
-          <label>
-            Starts at
-            <input v-model="startsAt" type="datetime-local" required />
-          </label>
-
-          <label>
-            Ends at
-            <input v-model="endsAt" type="datetime-local" required />
-          </label>
-
-          <button type="submit" class="primary wide">
-            {{ busy ? "Saving..." : "Save event" }}
-          </button>
-        </fieldset>
-      </form>
-    </section>
+    </div>
   </section>
 </template>
 
@@ -1246,5 +1219,425 @@ textarea:focus-visible {
 .calendar-page button.day.selected {
   border-color: #2450db;
   background: var(--nav-hover);
+}
+.calendar-workspace,
+.calendar-details {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+@media (min-width: 1100px) {
+  :global(.has-sidebar:has(.calendar-page) .app-content) {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    min-height: 0;
+    box-sizing: border-box;
+  }
+
+  :global(.has-sidebar:has(.calendar-page) .app-topbar) {
+    flex-shrink: 0;
+  }
+
+  :global(.has-sidebar:has(.calendar-page) .page-transition-wrapper) {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .calendar-page {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    gap: 0.75rem;
+  }
+
+  .calendar-page > .heading-row,
+  .calendar-page > .error,
+  .calendar-page > .success {
+    flex-shrink: 0;
+  }
+
+  .calendar-page > .error,
+  .calendar-page > .success {
+    margin: 0;
+  }
+
+  h1 {
+    font-size: 1.6rem;
+  }
+
+  .eyebrow {
+    margin: 0 0 0.25rem;
+  }
+
+  .description {
+    margin-block: 0.5rem;
+  }
+
+  .calendar-workspace {
+    flex: 1;
+    min-height: 0;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    gap: 0.85rem;
+  }
+
+  .month-panel {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: 0.85rem;
+    overflow: auto;
+  }
+
+  .month-panel > .heading-row {
+    flex-shrink: 0;
+  }
+
+  .calendar-grid {
+    flex: 1;
+    min-height: 0;
+    grid-template-rows: auto;
+    grid-auto-rows: minmax(0, 1fr);
+    gap: 0.35rem;
+    margin-top: 0.65rem;
+  }
+
+  .weekday {
+    padding: 0.25rem 0;
+  }
+
+  .day {
+    min-height: 0;
+    padding: 0.35rem 0.2rem;
+    justify-content: center;
+    gap: 0.2rem;
+  }
+
+  .calendar-details {
+    min-height: 0;
+    align-content: start;
+    overflow-y: auto;
+    padding: 0.2rem;
+    gap: 0.75rem;
+  }
+
+  .calendar-details .panel,
+  .calendar-details .event-card {
+    padding: 0.85rem;
+  }
+
+  .heading-row,
+  .actions {
+    gap: 0.5rem;
+  }
+
+  .calendar-page button:not(.day) {
+    padding: 0.5rem 0.65rem;
+    font-size: 0.8rem;
+  }
+
+  .event-list {
+    gap: 0.65rem;
+    margin-top: 0.65rem;
+  }
+}
+/* Updated Calendar layout */
+
+.calendar-page {
+  width: 100%;
+  max-width: 90rem;
+  margin-inline: auto;
+  font-family: system-ui, sans-serif;
+}
+
+.calendar-page,
+.calendar-page *,
+.calendar-page *::before,
+.calendar-page *::after {
+  box-sizing: border-box;
+}
+
+.heading-row.calendar-hero {
+  flex-wrap: nowrap;
+  gap: 1.5rem;
+  padding: 1.1rem 1.5rem;
+  border: 1px solid #1268ef;
+  border-radius: 1.2rem;
+  background: linear-gradient(110deg, #0646f5, #168cf7);
+}
+
+.hero-copy {
+  min-width: 0;
+}
+
+.calendar-hero .eyebrow {
+  margin: 0 0 0.65rem;
+  color: #facc15;
+}
+
+.calendar-hero h1 {
+  color: #facc15;
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
+  line-height: 1.2;
+}
+
+.calendar-hero .description {
+  margin: 0.75rem 0 0;
+  color: #fff;
+  font-size: 0.9rem;
+  line-height: 1.7;
+}
+
+.calendar-hero-art {
+  display: block;
+  flex: 0 0 auto;
+  width: 10.625rem;
+  height: 8.125rem;
+}
+
+.month-panel,
+.events-panel {
+  box-shadow: 0 0.4rem 1rem rgb(29 78 216 / 5%);
+}
+
+.month-panel h2,
+.events-panel > .heading-row h2 {
+  font-size: 1.2rem;
+}
+
+.calendar-page .month-actions button {
+  border-color: var(--border-color);
+  background: var(--surface-color);
+  color: var(--text-primary);
+}
+
+.calendar-page .month-actions .today-button {
+  background: var(--nav-hover);
+  color: var(--accent-color);
+}
+
+.calendar-grid {
+  gap: 0.4rem;
+}
+
+.weekday {
+  padding: 0.65rem 0;
+  background: var(--nav-hover);
+  color: var(--text-primary);
+  font-weight: 750;
+}
+
+.weekday:first-child {
+  border-radius: 0.65rem 0 0 0.65rem;
+}
+
+.weekday:nth-child(7) {
+  border-radius: 0 0.65rem 0.65rem 0;
+}
+
+.calendar-page button.day {
+  color: var(--text-primary);
+  background: var(--surface-color);
+}
+
+.calendar-page button.day.muted {
+  color: var(--text-secondary);
+  background: var(--page-background);
+}
+
+.calendar-page button.day.has-events:not(.selected) {
+  border-color: #f5df8d;
+  background: #fff6d5;
+  color: #785000;
+}
+
+.calendar-page button.day.selected,
+.calendar-page button.day.selected:hover:not(:disabled) {
+  border-color: #2450db;
+  background: #2450db;
+  color: #fff;
+}
+
+.day.selected .event-count {
+  color: #fff;
+}
+
+.event-count {
+  font-size: 0.65rem;
+  font-weight: 750;
+}
+
+.events-panel .event-card {
+  border-left-width: 1px;
+  background: var(--surface-color);
+}
+
+.event-card .heading-row {
+  align-items: flex-start;
+}
+
+.event-card h3 {
+  font-size: 1rem;
+  line-height: 1.45;
+}
+
+.event-kind {
+  flex-shrink: 0;
+  font-size: 0.68rem;
+}
+
+.class-exam-card .event-kind {
+  background: #fff0b8;
+  color: #785000;
+}
+
+.event-card .description,
+.event-description {
+  margin: 0.65rem 0;
+  font-size: 0.82rem;
+  line-height: 1.65;
+}
+
+.event-times {
+  display: grid;
+  gap: 0.3rem;
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border-color);
+}
+
+.event-times p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  line-height: 1.6;
+}
+
+.exam-result-note {
+  margin: 0.75rem 0 0;
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.6rem;
+  background: #fff6d5;
+  color: #785000;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+.exam-result-note.published {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.event-footnote {
+  margin: 0.65rem 0;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  line-height: 1.6;
+}
+
+.personal-actions {
+  margin-top: 0.85rem;
+}
+
+.event-editor {
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--border-color);
+  border-radius: 0.85rem;
+  background: var(--page-background);
+}
+
+.event-editor .description,
+.event-editor label {
+  font-size: 0.82rem;
+}
+
+.event-editor .form-grid {
+  gap: 0.8rem;
+}
+
+.calendar-empty {
+  padding: 1rem;
+  border: 1px dashed var(--border-color);
+  border-radius: 0.8rem;
+}
+
+.calendar-loading {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+}
+
+@media (min-width: 1100px) {
+  .calendar-page > .calendar-hero,
+  .calendar-page > .calendar-loading {
+    flex-shrink: 0;
+  }
+
+  :global(.has-sidebar:has(.calendar-page) .app-topbar) {
+    position: relative;
+    margin-bottom: 0.65rem;
+  }
+
+  .calendar-workspace {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  }
+
+  .calendar-details {
+    align-content: stretch;
+  }
+
+  .events-panel {
+    min-height: 100%;
+  }
+
+  .calendar-grid {
+    grid-template-rows: auto repeat(6, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1100px) and (max-height: 780px) {
+  .heading-row.calendar-hero {
+    padding: 0.75rem 1.15rem;
+  }
+
+  .calendar-hero-art {
+    width: 7rem;
+    height: 5.5rem;
+  }
+
+  .calendar-hero h1 {
+    font-size: 1.8rem;
+  }
+}
+
+@media (max-width: 600px) {
+  .heading-row.calendar-hero {
+    padding: 1.15rem;
+  }
+
+  .calendar-hero-art {
+    display: none;
+  }
+
+  .month-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .calendar-page .month-actions button {
+    padding: 0.5rem 0.65rem;
+    font-size: 0.75rem;
+  }
+
+  .event-editor {
+    padding: 0.8rem;
+  }
 }
 </style>

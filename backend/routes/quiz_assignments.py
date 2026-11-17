@@ -1585,7 +1585,7 @@ def get_teacher_assignment_mistake_report(assignment_id):
         except (ValidationError, ValueError, TypeError):
             return jsonify({
                 "error": "The saved quiz is invalid."
-            }), 409
+            }), 500
 
         questions = validated["questions"]
 
@@ -1735,7 +1735,7 @@ def get_teacher_assignment_mistake_report(assignment_id):
                             "the quiz. The report cannot be "
                             "calculated reliably."
                         )
-                    }), 409
+                    }), 500
 
                 submitted_answers.append(answers)
 

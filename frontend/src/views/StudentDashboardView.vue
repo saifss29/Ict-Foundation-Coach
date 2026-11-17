@@ -95,12 +95,11 @@ const stats = computed(() => [
     to: { name: "progress" },
   },
   {
-    label: "Weak topics",
-    value: weakReport.value?.summary?.weak_topics ?? "—",
-    note: "Topics that need more practice",
-    icon: "◎",
+    label: "Teacher feedback",
+    note: "Read your teacher's feedback",
+    icon: "✉",
     tone: "red",
-    to: { name: "progress" },
+    to: { name: "student-feedback" },
   },
   {
     label: "Assigned quizzes",
@@ -129,6 +128,7 @@ const quickLinks = [
 function formatDate(value) {
   const time = timestamp(value);
   if (!Number.isFinite(time)) return "Date unavailable";
+
   return new Intl.DateTimeFormat(undefined, {
     dateStyle: "medium",
     timeStyle: "short",
@@ -297,230 +297,212 @@ onBeforeUnmount(() => {
   controller?.abort();
   window.clearInterval(clock);
 });
+
+// Dashboard calendar: local display only; full schedule opens the Calendar page.
+const calendarOffset = ref(0);
+const calendarWeekdays = ["M", "T", "W", "T", "F", "S", "S"];
+const calendarMonth = computed(() => {
+  const today = new Date(now.value);
+  return new Date(
+    today.getFullYear(),
+    today.getMonth() + calendarOffset.value,
+    1,
+  );
+});
+const calendarMonthLabel = computed(() =>
+  new Intl.DateTimeFormat("en", { month: "long", year: "numeric" }).format(
+    calendarMonth.value,
+  ),
+);
+const calendarDays = computed(() => {
+  const month = calendarMonth.value;
+  const today = new Date(now.value);
+  const firstWeekday = (month.getDay() + 6) % 7;
+  const count = new Date(
+    month.getFullYear(),
+    month.getMonth() + 1,
+    0,
+  ).getDate();
+  const cells = Math.ceil((firstWeekday + count) / 7) * 7;
+  return Array.from({ length: cells }, (_, index) => {
+    const date = new Date(
+      month.getFullYear(),
+      month.getMonth(),
+      index - firstWeekday + 1,
+    );
+    return {
+      key: `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`,
+      number: date.getDate(),
+      inMonth: date.getMonth() === month.getMonth(),
+      today: date.toDateString() === today.toDateString(),
+      label: new Intl.DateTimeFormat("en", { dateStyle: "full" }).format(date),
+    };
+  });
+});
 </script>
 
 <template>
   <section class="student-dashboard" :aria-busy="loading">
-    <header class="dashboard-heading">
-      <div>
-        <p class="eyebrow">STUDENT DASHBOARD</p>
-        <h1>Your learning, in one place</h1>
-      </div>
-      <button class="button" :disabled="loading" @click="loadDashboard">
-        {{ loading ? "Refreshing..." : "Refresh dashboard" }}
-      </button>
-    </header>
-
-    <section class="welcome-banner">
-      <div class="welcome-copy">
-        <h2>{{ greeting }}, {{ userName }}</h2>
-        <p>
-          Choto choto practice-ei boro progress hoy. Ajke ekta topic bujhe nao,
-          ar nijer learning-e arekta dhap egiye jao.
-        </p>
-      </div>
-
-      <div class="welcome-actions">
-        <RouterLink class="button maira-button" :to="{ name: 'home' }">
-          ✦ Ask Maira →
-        </RouterLink>
-
-        <div class="dashboard-art" aria-hidden="true">
-          <span class="art-code">&lt;/&gt;</span>
-          <span class="art-dot"></span>
-          <span class="art-spark">✦</span>
-        </div>
-      </div>
-    </section>
-
-    <p v-if="loading" class="status" role="status">
-      Loading your learning overview...
-    </p>
-
-    <div class="stats-grid">
-      <RouterLink
-        v-for="stat in stats"
-        :key="stat.label"
-        :to="stat.to"
-        class="stat-card"
-      >
-        <span class="stat-icon" :class="stat.tone">{{ stat.icon }}</span>
-        <div>
-          <p>{{ stat.label }}</p>
-          <strong>{{ stat.value }}</strong>
-          <small>{{ stat.note }}</small>
-        </div>
-      </RouterLink>
-    </div>
-
-    <p v-if="errors.progress" class="error" role="alert">
-      Progress: {{ errors.progress }}
-    </p>
-
-    <div class="dashboard-grid">
-      <section class="panel">
-        <div class="panel-heading">
-          <h2>Upcoming assignments</h2>
-          <RouterLink class="text-link" :to="{ name: 'student-assignments' }">
-            All quizzes →
-          </RouterLink>
-        </div>
-        <RouterLink
-          class="text-link task-link"
-          :to="{ name: 'student-learning-assignments' }"
-        >
-          All learning tasks →
-        </RouterLink>
-
-        <p v-if="errors.quizzes" class="error">{{ errors.quizzes }}</p>
-        <p v-if="errors.tasks" class="error">{{ errors.tasks }}</p>
-
-        <div class="item-list">
-          <article
-            v-for="item in upcomingAssignments"
-            :key="item.key"
-            class="list-item"
-          >
-            <div class="item-content">
-              <span class="badge">{{ item.type }}</span>
-              <h3>{{ item.title }}</h3>
-              <p>{{ item.classroom }}</p>
-              <small>Deadline: {{ formatDate(item.deadline) }}</small>
-            </div>
-            <RouterLink class="button small-button" :to="item.to">
-              Open →
+    <div class="dashboard-layout">
+      <div class="dashboard-main">
+        <section class="welcome-banner">
+          <div>
+            <header class="dashboard-heading">
+              <div>
+                <p class="eyebrow">STUDENT DASHBOARD</p>
+                <h1>Your learning, in one place</h1>
+              </div>
+            </header>
+            <h2>{{ greeting }}, {{ userName }}</h2>
+            <p>
+              Choto choto practice-ei boro progress hoy. Ajke ekta topic bujhe
+              nao, ar nijer learning-e arekta dhap egiye jao.
+            </p>
+            <RouterLink class="button maira-button" :to="{ name: 'home' }">
+              ✦ Ask Maira
             </RouterLink>
-          </article>
-        </div>
+          </div>
+          <div class="dashboard-art" aria-hidden="true">
+            <span class="art-code">&lt;/&gt;</span>
+            <span class="art-dot"></span>
+            <span class="art-spark">✦</span>
+          </div>
+        </section>
 
-        <p
-          v-if="
-            !loading &&
-            !errors.quizzes &&
-            !errors.tasks &&
-            !upcomingAssignments.length
-          "
-          class="empty"
-        >
-          Ekhon kono upcoming assignment nei.
+        <p v-if="loading" class="status" role="status">
+          Loading your learning overview...
         </p>
-      </section>
 
-      <section class="panel">
-        <div class="panel-heading">
-          <h2>Practise weak topics</h2>
-          <RouterLink class="text-link" :to="{ name: 'progress' }">
-            View report →
+        <div class="stats-grid">
+          <RouterLink
+            v-for="stat in stats"
+            :key="stat.label"
+            :to="stat.to"
+            class="stat-card"
+          >
+            <span class="stat-art" :class="stat.tone" aria-hidden="true">
+              {{ stat.icon }}
+            </span>
+            <div class="stat-copy">
+              <p>{{ stat.label }}</p>
+              <strong>{{ stat.value }}</strong>
+              <small>{{ stat.note }}</small>
+            </div>
           </RouterLink>
         </div>
 
-        <p v-if="errors.weak" class="error">{{ errors.weak }}</p>
+        <p v-if="errors.progress" class="error" role="alert">
+          Progress: {{ errors.progress }}
+        </p>
 
-        <div class="item-list">
-          <article
-            v-for="topic in weakTopics"
-            :key="topic.topic_id"
-            class="list-item"
+        <section class="panel quick-links">
+          <h2>Quick links</h2>
+          <RouterLink
+            v-for="link in quickLinks"
+            :key="link.name"
+            :to="{ name: link.name }"
+            class="quick-link"
           >
-            <div class="item-content">
-              <h3>{{ topic.title }}</h3>
-              <p>Latest score: {{ topic.latest_percentage }}%</p>
+            <span class="stat-icon blue" aria-hidden="true">{{
+              link.icon
+            }}</span>
+            {{ link.label }}
+            <span class="quick-arrow" aria-hidden="true"></span>
+          </RouterLink>
+        </section>
+      </div>
+
+      <aside class="dashboard-rail" aria-label="Schedule and upcoming events">
+        <section
+          class="schedule-section"
+          aria-labelledby="dashboard-schedule-heading"
+        >
+          <div class="panel-heading schedule-heading">
+            <h2 id="dashboard-schedule-heading">My schedule</h2>
+            <RouterLink class="text-link" :to="{ name: 'calendar' }"
+              >Open calendar
+            </RouterLink>
+          </div>
+          <div class="mini-calendar">
+            <div class="calendar-month-heading">
+              <button
+                type="button"
+                class="calendar-nav"
+                aria-label="Previous month"
+                @click="calendarOffset -= 1"
+              >
+                ‹
+              </button>
+              <span aria-live="polite">{{ calendarMonthLabel }}</span>
+              <button
+                type="button"
+                class="calendar-nav"
+                aria-label="Next month"
+                @click="calendarOffset += 1"
+              >
+                ›
+              </button>
             </div>
-            <RouterLink
-              v-if="canPractise(topic)"
-              class="button small-button"
-              :to="{
-                name: 'quiz-practice',
-                query: { topic_slug: topic.slug },
-              }"
+            <div class="calendar-dates">
+              <span
+                v-for="(weekday, index) in calendarWeekdays"
+                :key="`weekday-${index}`"
+                class="calendar-weekday"
+                aria-hidden="true"
+                >{{ weekday }}</span
+              >
+              <RouterLink
+                v-for="day in calendarDays"
+                :key="day.key"
+                :to="{ name: 'calendar' }"
+                class="calendar-date"
+                :class="{
+                  'outside-month': !day.inMonth,
+                  'is-today': day.today,
+                }"
+                :aria-label="`${day.label}. Open calendar`"
+                :aria-current="day.today ? 'date' : undefined"
+                >{{ day.number }}</RouterLink
+              >
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-heading">
+            <h2>Upcoming events</h2>
+            <RouterLink class="text-link" :to="{ name: 'calendar' }">
+              Open calendar
+            </RouterLink>
+          </div>
+
+          <p class="section-note">Next 30 days</p>
+          <p v-if="errors.events" class="error">{{ errors.events }}</p>
+
+          <div class="item-list">
+            <article
+              v-for="event in nextEvents"
+              :key="event.key"
+              class="list-item"
             >
-              Practise →
-            </RouterLink>
-            <RouterLink v-else class="text-link" :to="{ name: 'progress' }">
-              View topic →
-            </RouterLink>
-          </article>
-        </div>
+              <span class="stat-icon blue" aria-hidden="true">▦</span>
+              <div class="item-content">
+                <h3>{{ event.title }}</h3>
+                <p>{{ event.label }}</p>
+                <small>{{ formatDate(event.starts_at) }}</small>
+              </div>
+            </article>
+          </div>
 
-        <p v-if="!loading && !errors.weak && !weakTopics.length" class="empty">
-          {{
-            progress?.summary?.completed_topics
-              ? "Tomar report-e ekhon kono weak topic nei."
-              : "Quiz practice korle ekhane weak topic-er report pabe."
-          }}
-        </p>
-      </section>
-
-      <section class="panel">
-        <div class="panel-heading">
-          <h2>Teacher feedback</h2>
-          <RouterLink class="text-link" :to="{ name: 'student-feedback' }">
-            View all →
-          </RouterLink>
-        </div>
-
-        <p v-if="errors.feedback" class="error">{{ errors.feedback }}</p>
-
-        <article v-if="latestFeedback" class="feedback-preview">
-          <p class="eyebrow">LATEST ADVICE</p>
-          <h3>{{ latestFeedback.teacher_name }}</h3>
-          <small>{{ latestFeedback.classroom_name }}</small>
-          <p class="feedback-message">{{ latestFeedback.message }}</p>
-          <small>{{ formatDate(latestFeedback.created_at) }}</small>
-        </article>
-
-        <p v-else-if="!loading && !errors.feedback" class="empty">
-          Teacher feedback pele ekhane latest advice dekhabe.
-        </p>
-      </section>
-
-      <section class="panel">
-        <div class="panel-heading">
-          <h2>Upcoming events</h2>
-          <RouterLink class="text-link" :to="{ name: 'calendar' }">
-            Open calendar →
-          </RouterLink>
-        </div>
-        <p class="section-note">Next 30 days</p>
-        <p v-if="errors.events" class="error">{{ errors.events }}</p>
-
-        <div class="item-list">
-          <article
-            v-for="event in nextEvents"
-            :key="event.key"
-            class="list-item"
+          <p
+            v-if="!loading && !errors.events && !nextEvents.length"
+            class="empty"
           >
-            <span class="stat-icon blue" aria-hidden="true">▦</span>
-            <div class="item-content">
-              <h3>{{ event.title }}</h3>
-              <p>{{ event.label }}</p>
-              <small>{{ formatDate(event.starts_at) }}</small>
-            </div>
-          </article>
-        </div>
-
-        <p
-          v-if="!loading && !errors.events && !nextEvents.length"
-          class="empty"
-        >
-          Next 30 days-e kono event nei.
-        </p>
-      </section>
+            Next 30 days-e kono event nei.
+          </p>
+        </section>
+      </aside>
     </div>
-
-    <section class="panel quick-links">
-      <h2>Quick links</h2>
-      <RouterLink
-        v-for="link in quickLinks"
-        :key="link.name"
-        :to="{ name: link.name }"
-        class="quick-link"
-      >
-        <span class="stat-icon blue">{{ link.icon }}</span>
-        {{ link.label }}
-        <span aria-hidden="true">→</span>
-      </RouterLink>
-    </section>
   </section>
 </template>
 
@@ -528,17 +510,20 @@ onBeforeUnmount(() => {
 .student-dashboard {
   display: grid;
   gap: 1.25rem;
+  max-width: 90rem;
   min-width: 0;
+  margin-inline: auto;
   color: var(--text-primary);
+  font-family: system-ui, sans-serif;
 }
 
 .dashboard-heading,
-.panel-heading,
-.welcome-banner {
+.panel-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
+  flex-wrap: wrap;
 }
 
 h1,
@@ -556,15 +541,15 @@ h3 {
 
 h1 {
   margin-top: 0.45rem;
-  font-size: clamp(1.8rem, 3.5vw, 2.7rem);
+  font-size: clamp(1.65rem, 3vw, 2.5rem);
 }
 
 h2 {
-  font-size: 1.25rem;
+  font-size: 1.15rem;
 }
 
 h3 {
-  font-size: 1rem;
+  font-size: 0.95rem;
   line-height: 1.5;
 }
 
@@ -575,83 +560,156 @@ h3 {
   letter-spacing: 0.1em;
 }
 
+.dashboard-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(17rem, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.dashboard-main,
+.dashboard-rail {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  min-width: 0;
+}
+
+/* Welcome banner */
+
 .welcome-banner {
-  padding: 1.75rem;
+  position: relative;
+  min-width: 0;
+  padding: 1.5rem 8rem 1.5rem 1.5rem;
   border: 1px solid #f3dd91;
   border-radius: 1.2rem;
-  background: linear-gradient(120deg, #f8e8ad, #fff7d6, var(--surface-color));
+  background:
+    radial-gradient(
+      circle at 95% 15%,
+      rgb(255 255 255 / 55%),
+      transparent 12rem
+    ),
+    linear-gradient(120deg, #f4d774, #f8e8ad 55%, #f4f7ff);
 }
 
 .welcome-banner h2 {
   color: #172554;
-  font-size: clamp(1.4rem, 2.5vw, 2rem);
+  font-size: clamp(1.45rem, 2.8vw, 2.15rem);
 }
 
 .welcome-banner p {
   max-width: 42rem;
-  margin-top: 0.7rem;
+  margin: 0.65rem 0 1rem;
   color: #475569;
-  line-height: 1.7;
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+.dashboard-art {
+  position: absolute;
+  top: 50%;
+  inset-inline-end: 1rem;
+  display: grid;
+  place-items: center;
+  width: 6rem;
+  height: 6rem;
+  transform: translateY(-50%);
+}
+
+.art-code {
+  display: grid;
+  place-items: center;
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 1.2rem;
+  background: linear-gradient(145deg, #4176fa, #2450db);
+  color: #facc15;
+  font-size: 1.65rem;
+  font-weight: 900;
+  box-shadow:
+    0 0.3rem #1838a3,
+    0 0.75rem 1.2rem rgb(30 64 175 / 24%);
+  transform: rotate(9deg);
+}
+
+.art-dot {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 0.85rem;
+  height: 0.85rem;
+  border-radius: 50%;
+  background: #fb923c;
+}
+
+.art-spark {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  color: #2450db;
+  font-size: 1.2rem;
+}
+
+/* Statistics and learning panels */
+
+.stats-grid,
+.learning-grid {
+  display: grid;
+  gap: 0.85rem;
 }
 
 .stats-grid {
-  display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1rem;
+}
+
+.learning-grid {
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  align-items: start;
 }
 
 .stat-card,
 .panel {
   min-width: 0;
-  padding: 1.25rem;
   border: 1px solid var(--border-color);
   border-radius: 1rem;
   background: var(--surface-color);
   box-shadow: 0 0.5rem 1.2rem rgb(15 23 42 / 4%);
 }
 
+.panel {
+  padding: 1rem;
+}
+
+.panel-heading {
+  align-items: flex-start;
+}
+
 .stat-card {
-  display: flex;
-  align-items: center;
-  gap: 0.85rem;
+  display: block;
+  overflow: hidden;
   color: var(--text-primary);
   text-decoration: none;
 }
 
-.stat-card p,
-small,
-.section-note,
-.status,
-.empty,
-.item-content p {
-  color: var(--text-secondary);
-  line-height: 1.6;
-}
-
-.stat-card p {
-  font-size: 0.87rem;
-}
-
-.stat-card strong {
-  display: block;
-  margin: 0.3rem 0;
-  font-size: 1.75rem;
-}
-
-.stat-card small {
-  display: block;
-  font-size: 0.72rem;
-}
-
+.stat-art,
 .stat-icon {
   display: grid;
   place-items: center;
-  width: 2.8rem;
-  height: 2.8rem;
-  flex: 0 0 auto;
-  border-radius: 0.9rem;
-  font-size: 1.4rem;
   font-weight: 800;
+}
+
+.stat-art {
+  height: 4.75rem;
+  font-size: 2.6rem;
+  text-shadow: 0 3px 7px rgb(15 23 42 / 18%);
+}
+
+.stat-icon {
+  width: 2.4rem;
+  height: 2.4rem;
+  flex: 0 0 auto;
+  border-radius: 0.7rem;
+  font-size: 1.15rem;
 }
 
 .blue {
@@ -674,42 +732,66 @@ small,
   color: #d97706;
 }
 
-.dashboard-grid {
-  display: grid;
-  grid-template-columns: 1.2fr 1fr;
-  gap: 1rem;
+.stat-copy {
+  padding: 0.75rem;
 }
 
-.panel-heading {
-  align-items: flex-start;
-  flex-wrap: wrap;
+.stat-copy p {
+  font-size: 0.85rem;
+  font-weight: 700;
 }
+
+.stat-copy strong {
+  display: block;
+  margin: 0.3rem 0;
+  font-size: 1.6rem;
+}
+
+.stat-copy small {
+  display: block;
+  font-size: 0.72rem;
+}
+
+small,
+.section-note,
+.status,
+.empty,
+.item-content p {
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+/* Assignment, topic and event lists */
 
 .item-list {
   display: grid;
-  margin-top: 0.8rem;
+  gap: 0.55rem;
+  margin-top: 0.75rem;
+}
+
+.item-list:empty {
+  display: none;
 }
 
 .list-item {
   display: flex;
   align-items: center;
-  gap: 1rem;
-  padding: 1rem 0;
-  border-bottom: 1px solid var(--border-color);
-}
-
-.list-item:last-child {
-  border-bottom: 0;
+  gap: 0.65rem;
+  min-width: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: 0.8rem;
 }
 
 .item-content {
   flex: 1;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .item-content p {
   margin-top: 0.25rem;
-  font-size: 0.85rem;
+  font-size: 0.82rem;
 }
 
 .item-content small {
@@ -728,26 +810,29 @@ small,
   font-weight: 700;
 }
 
+/* Buttons */
+
 .button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
   flex-shrink: 0;
-  padding: 0.75rem 1rem;
+  padding: 0.7rem 0.9rem;
   border: 1px solid #2450db;
   border-radius: 0.65rem;
   background: #2450db;
   color: #fff;
   font: inherit;
-  font-size: 0.87rem;
+  font-size: 0.85rem;
   font-weight: 700;
   text-decoration: none;
   cursor: pointer;
 }
 
 .small-button {
-  padding: 0.6rem 0.8rem;
+  padding: 0.45rem 0.6rem;
+  font-size: 0.78rem;
 }
 
 .button,
@@ -776,9 +861,28 @@ small,
   cursor: not-allowed;
 }
 
+.button.maira-button {
+  border-color: #800000;
+  background: #800000;
+  color: #fff;
+}
+
+.button.maira-button:hover:not(:disabled) {
+  border-color: #650000;
+  background: #650000;
+  box-shadow: 0 0.6rem 1rem rgb(128 0 0 / 20%);
+}
+
+.button.maira-button:focus-visible {
+  outline-color: #800000;
+}
+
+/* Text links */
+
 .text-link {
+  display: inline-block;
   color: var(--accent-color);
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   font-weight: 700;
   text-decoration: none;
 }
@@ -790,12 +894,13 @@ small,
 }
 
 .task-link {
-  display: inline-block;
   margin-top: 0.65rem;
 }
 
+/* Teacher feedback */
+
 .feedback-preview {
-  margin-top: 1rem;
+  margin-top: 0.85rem;
   padding: 1rem;
   border-radius: 0.85rem;
   background: var(--nav-hover);
@@ -815,7 +920,7 @@ small,
 .section-note,
 .empty {
   margin-top: 0.8rem;
-  font-size: 0.9rem;
+  font-size: 0.85rem;
 }
 
 .error {
@@ -824,26 +929,35 @@ small,
   line-height: 1.6;
 }
 
+/* Quick links */
+
 .quick-links {
   display: grid;
-  grid-template-columns: auto repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: center;
-  gap: 1rem;
+  gap: 0.65rem;
+}
+
+.quick-links h2 {
+  grid-column: 1 / -1;
 }
 
 .quick-link {
   display: flex;
   align-items: center;
-  gap: 0.7rem;
+  gap: 0.55rem;
   min-width: 0;
-  padding: 0.75rem;
+  padding: 0.55rem;
   border: 1px solid var(--border-color);
-  border-radius: 0.85rem;
+  border-radius: 0.8rem;
   color: var(--accent-color);
+  font-size: 0.85rem;
   font-weight: 700;
   text-decoration: none;
+  overflow-wrap: anywhere;
 }
 
+.quick-arrow,
 .quick-link > span:last-child {
   margin-left: auto;
 }
@@ -855,15 +969,19 @@ small,
   transform: translateY(-2px);
 }
 
+/* Keyboard focus */
+
 a:focus-visible,
 button:focus-visible {
   outline: 2px solid var(--accent-color);
   outline-offset: 4px;
 }
 
+/* Dark theme */
+
 :global(.dark-theme) .welcome-banner {
   border-color: #715d1f;
-  background: linear-gradient(120deg, #5d4d18, #352f22, var(--surface-color));
+  background: linear-gradient(120deg, #5d4d18, #352f22, #132442);
 }
 
 :global(.dark-theme) .welcome-banner h2 {
@@ -874,34 +992,44 @@ button:focus-visible {
   color: #e2e8f0;
 }
 
-@media (max-width: 1100px) {
+/* Responsive layout */
+
+@media (max-width: 1200px) {
   .stats-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .quick-links {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .quick-links h2 {
-    grid-column: 1 / -1;
+  .learning-grid {
+    grid-template-columns: 1fr;
   }
 }
 
-@media (max-width: 760px) {
-  .dashboard-grid,
-  .quick-links {
+@media (max-width: 960px) {
+  .dashboard-layout {
     grid-template-columns: 1fr;
   }
+}
 
-  .dashboard-heading,
-  .welcome-banner {
+@media (max-width: 560px) {
+  .dashboard-heading {
     align-items: flex-start;
     flex-direction: column;
   }
 
   .welcome-banner {
-    padding: 1.25rem;
+    padding: 1.15rem;
+  }
+
+  .dashboard-art {
+    display: none;
+  }
+
+  .quick-links {
+    grid-template-columns: 1fr;
+  }
+
+  .list-item {
+    flex-wrap: wrap;
   }
 }
 
@@ -909,117 +1037,397 @@ button:focus-visible {
   .stats-grid {
     grid-template-columns: 1fr;
   }
+}
 
-  .list-item {
-    flex-wrap: wrap;
+/* Respect reduced-motion preferences */
+
+@media (prefers-reduced-motion: reduce) {
+  .button,
+  .stat-card,
+  .quick-link,
+  .text-link {
+    transition: none;
   }
 
-  .panel {
-    padding: 1rem;
+  .button:hover:not(:disabled),
+  .button:active:not(:disabled),
+  .stat-card:hover,
+  .quick-link:hover,
+  .text-link:hover {
+    transform: none;
   }
 }
-.button.maira-button {
-  border-color: #800000;
-  background: #800000;
-  color: #fff;
+/* Cursor nile smoothly upore uthbe, sorale fire ashbe */
+.stat-card,
+.panel,
+.welcome-banner,
+.quick-link {
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease,
+    background-color 0.25s ease;
 }
 
-.button.maira-button:hover {
-  border-color: #650000;
-  background: #650000;
-  box-shadow: 0 0.6rem 1rem rgb(128 0 0 / 20%);
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .stat-card:hover,
+  .panel:hover,
+  .welcome-banner:hover,
+  .quick-link:hover {
+    transform: translateY(-6px);
+  }
+}
+.stat-card,
+.panel,
+.welcome-banner,
+.quick-link {
+  transform: translateY(0);
+  transition: transform 0.4s ease-in-out !important;
 }
 
-.button.maira-button:focus-visible {
-  outline-color: #800000;
+.stat-card:hover,
+.panel:hover,
+.welcome-banner:hover,
+.quick-link:hover {
+  transform: translateY(-6px);
 }
-.student-dashboard .welcome-banner {
+
+/* Dashboard arrangement based on the supplied sidebar-free reference. */
+.student-dashboard {
+  width: 100%;
+  max-width: 100rem;
+  gap: 1rem;
+}
+.dashboard-layout {
+  grid-template-columns: minmax(0, 2.15fr) minmax(17rem, 1fr);
+  gap: 2rem;
+}
+.dashboard-main {
   gap: 1.25rem;
-  padding: 1.25rem 1.5rem;
-  background:
-    radial-gradient(
-      circle at 95% 15%,
-      rgb(255 255 255 / 55%),
-      transparent 12rem
-    ),
-    linear-gradient(120deg, #f4d774, #f8e8ad 55%, #f4f7ff);
 }
-
-.welcome-copy {
-  flex: 1;
-  min-width: 0;
-}
-
-.student-dashboard .welcome-banner h2 {
-  font-size: clamp(1.35rem, 2.5vw, 1.8rem);
-}
-
-.student-dashboard .welcome-banner p {
-  max-width: 42rem;
-  margin-top: 0.5rem;
-  font-size: 0.95rem;
-  line-height: 1.6;
-}
-
-.welcome-actions {
+.welcome-banner {
   display: flex;
   align-items: center;
-  gap: 1.25rem;
+  padding: 1.5rem 8rem 1.5rem 1.5rem;
+  border-color: #1268ef;
+  background: linear-gradient(110deg, #0646f5, #168cf7);
+}
+.welcome-banner h2 {
+  color: #fff;
+  font-size: clamp(1.4rem, 2vw, 2rem);
+}
+.welcome-banner p {
+  color: #eaf3ff;
+  font-size: 0.88rem;
+}
+.stats-grid {
+  gap: 1rem;
+  align-items: stretch;
+}
+.stat-card {
+  display: flex;
+  flex-direction: column;
+}
+.stat-art {
+  height: clamp(4rem, 13dvh, 8rem);
+  font-size: clamp(2.3rem, 5dvh, 3.8rem);
   flex-shrink: 0;
 }
-
-.dashboard-art {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 6rem;
-  height: 6rem;
-  flex-shrink: 0;
+.stat-copy {
+  flex: 1;
+  padding: 0.85rem;
 }
-
-.art-code {
-  display: grid;
-  place-items: center;
-  width: 4.3rem;
-  height: 4.3rem;
-  border-radius: 1.2rem;
-  background: #2450db;
-  color: #facc15;
+.stat-copy strong {
   font-size: 1.6rem;
-  font-weight: 900;
-  box-shadow: 0 0.7rem 1.3rem rgb(30 64 175 / 20%);
-  transform: rotate(8deg);
 }
-
-.art-dot {
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 1rem;
-  height: 1rem;
-  border-radius: 50%;
-  background: #fb923c;
+.stat-copy small {
+  font-size: 0.72rem;
+  line-height: 1.5;
 }
-
-.art-spark {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  color: #2450db;
+.quick-links {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  gap: 0.85rem;
+}
+.quick-links > h2 {
+  font-size: 1.2rem;
+  margin-bottom: 0.15rem;
+}
+.quick-link {
+  min-height: clamp(5.5rem, 13dvh, 8rem);
+  padding: 1rem;
+  align-items: center;
+  border: 1px solid #f1cf83;
+  background: #fff4db;
+  font-size: 0.95rem;
+  border-radius: 1rem;
+}
+.quick-link:nth-of-type(2) {
+  background: #eadeff;
+  border-color: #d7c1fb;
+}
+.quick-link:nth-of-type(3) {
+  background: #dfefff;
+  border-color: #bddbff;
+}
+.dashboard-rail {
+  align-content: start;
+  gap: 1.5rem;
+}
+.schedule-section {
+  min-width: 0;
+}
+.schedule-heading {
+  margin-bottom: 0.85rem;
+  align-items: center;
+}
+.schedule-heading h2 {
+  font-size: 1.25rem;
+}
+.mini-calendar {
+  border-radius: 1rem;
+  background: var(--surface-color);
+  padding: 1rem;
+  border: 1px solid var(--border-color);
+}
+.calendar-month-heading {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.6rem;
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+}
+.calendar-nav {
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  width: 2rem;
+  height: 2rem;
+  cursor: pointer;
+  font: inherit;
+  font-size: 1.3rem;
+}
+.calendar-dates {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.25rem;
+}
+.calendar-weekday,
+.calendar-date {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  height: clamp(1.8rem, 3.7dvh, 2.6rem);
+  font-size: 0.75rem;
+}
+.calendar-weekday {
+  color: var(--accent-color);
+  font-weight: 700;
+}
+.calendar-date {
+  color: var(--text-primary);
+  text-decoration: none;
+  border-radius: 0.6rem;
+}
+.calendar-date.outside-month {
+  color: var(--text-secondary);
+  opacity: 0.45;
+}
+.calendar-date.is-today {
+  color: #fff;
+  background: #0867f9;
+  font-weight: 800;
+}
+.calendar-date:hover {
+  outline: 1px solid var(--accent-color);
+  outline-offset: -1px;
+}
+.dashboard-rail > .panel {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.dashboard-rail > .panel h2 {
   font-size: 1.2rem;
 }
-
-:global(.dark-theme) .student-dashboard .welcome-banner {
-  background: linear-gradient(120deg, #5d4d18, #352f22, #132442);
+.dashboard-rail .list-item {
+  padding: 0.85rem;
+  border-radius: 0.85rem;
+  background: var(--surface-color);
+  flex-wrap: wrap;
+}
+.dashboard-rail .empty {
+  padding: 1rem;
+  border-radius: 0.85rem;
+  background: var(--surface-color);
+  border: 1px solid var(--border-color);
+}
+:global(.dark-theme) .quick-link {
+  background: #352f22;
+  border-color: #715d1f;
+}
+:global(.dark-theme) .quick-link:nth-of-type(2) {
+  background: #302543;
+  border-color: #634c83;
+}
+:global(.dark-theme) .quick-link:nth-of-type(3) {
+  background: #193350;
+  border-color: #345a80;
+}
+@media (min-width: 1100px) {
+  :global(.has-sidebar:has(.student-dashboard) .app-content) {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    min-height: 0;
+    box-sizing: border-box;
+  }
+  :global(.has-sidebar:has(.student-dashboard) .app-topbar) {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    margin: 0;
+  }
+  :global(.has-sidebar:has(.student-dashboard) .page-transition-wrapper) {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+  .student-dashboard {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+  .dashboard-heading {
+    flex-shrink: 0;
+    min-height: 3.25rem;
+    padding-inline-end: 14rem;
+    box-sizing: border-box;
+  }
+  .dashboard-heading h1 {
+    font-size: clamp(1.5rem, 1.8vw, 2rem);
+  }
+  .dashboard-layout {
+    flex: 1;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+    padding: 0.4rem;
+  }
+  .dashboard-main {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 0.4rem;
+  }
+  .dashboard-main > * {
+    flex-shrink: 0;
+  }
+  .welcome-banner {
+    min-height: clamp(9rem, 20dvh, 12rem);
+  }
+  .stats-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .quick-links {
+    margin-top: auto;
+  }
+  .dashboard-rail {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 0.4rem;
+  }
+  .dashboard-rail > * {
+    flex-shrink: 0;
+  }
+}
+@media (min-width: 1100px) and (max-height: 800px) {
+  .dashboard-main,
+  .dashboard-rail {
+    gap: 0.85rem;
+  }
+  .welcome-banner {
+    min-height: 8rem;
+    padding: 0.85rem 6rem 0.85rem 1rem;
+  }
+  .welcome-banner h2 {
+    font-size: 1.4rem;
+  }
+  .welcome-banner p {
+    margin: 0.4rem 0 0.6rem;
+  }
+  .stat-art {
+    height: 3.5rem;
+    font-size: 2.4rem;
+  }
+  .stat-copy {
+    padding: 0.6rem;
+  }
+  .quick-link {
+    min-height: 4.5rem;
+    padding: 0.65rem;
+  }
+  .mini-calendar {
+    padding: 0.75rem;
+  }
+  .calendar-weekday,
+  .calendar-date {
+    height: 1.65rem;
+  }
+}
+@media (max-width: 1099px) {
+  .dashboard-layout {
+    grid-template-columns: 1fr;
+  }
+  .dashboard-rail {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+@media (max-width: 560px) {
+  .dashboard-rail {
+    grid-template-columns: 1fr;
+  }
+  .welcome-banner {
+    padding: 1rem;
+  }
+  .quick-link {
+    min-height: 4rem;
+  }
+}
+.welcome-banner .dashboard-heading {
+  min-height: 0;
+  padding: 0;
+  margin-bottom: 1rem;
 }
 
-@media (max-width: 760px) {
-  .welcome-actions {
-    flex-wrap: wrap;
-  }
+.welcome-banner .dashboard-heading .eyebrow {
+  margin: 0 0 0.35rem;
+  color: #facc15;
+}
 
-  .dashboard-art {
-    display: none;
+.welcome-banner .dashboard-heading h1 {
+  margin: 0;
+  color: #facc15;
+  font-size: clamp(1.5rem, 2vw, 2rem);
+  line-height: 1.25;
+}
+@media (min-width: 1100px) {
+  .dashboard-rail {
+    padding-top: 4.5rem;
+    box-sizing: border-box;
   }
 }
 </style>

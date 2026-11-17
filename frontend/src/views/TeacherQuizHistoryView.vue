@@ -96,17 +96,59 @@ onBeforeUnmount(() => {
 
 <template>
   <section class="history-page" :aria-busy="busy">
-    <header>
-      <p class="eyebrow">TEACHER QUIZZES</p>
-      <h1>Quiz History</h1>
-      <p class="description">
-        Removed quizzes ekhane saved ache. Quiz kholo, questions dekho, ar draft
-        hole ager moto edit/publish korte parba.
-      </p>
+    <header class="history-hero">
+      <div>
+        <p class="eyebrow">TEACHER QUIZZES</p>
+        <h1>Quiz History</h1>
+        <p class="description">
+          Review removed quizzes and continue working on drafts.
+        </p>
+      </div>
 
-      <RouterLink :to="{ name: 'teacher-quizzes' }" class="back-link">
-        Back to Generate quizzes
-      </RouterLink>
+      <svg
+        class="history-art"
+        viewBox="0 0 180 120"
+        fill="none"
+        aria-hidden="true"
+      >
+        <ellipse cx="89" cy="108" rx="72" ry="8" fill="#092f99" opacity=".55" />
+        <rect
+          x="49"
+          y="16"
+          width="67"
+          height="75"
+          rx="8"
+          fill="#a9ceff"
+          transform="rotate(-10 49 16)"
+        />
+        <rect
+          x="63"
+          y="8"
+          width="67"
+          height="75"
+          rx="8"
+          fill="#f4f8ff"
+          transform="rotate(8 63 8)"
+        />
+        <path
+          d="M73 29h42m-42 12h32"
+          stroke="#7699ea"
+          stroke-width="5"
+          stroke-linecap="round"
+        />
+        <rect x="27" y="52" width="110" height="51" rx="11" fill="#123ba8" />
+        <rect x="25" y="49" width="114" height="14" rx="6" fill="#ffd350" />
+        <rect x="64" y="74" width="36" height="9" rx="4.5" fill="#ffd350" />
+        <circle cx="141" cy="88" r="22" fill="#ffd350" />
+        <circle cx="141" cy="88" r="17" fill="#f4f8ff" />
+        <path
+          d="M141 78v10l7 4"
+          stroke="#123ba8"
+          stroke-width="3"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
     </header>
 
     <p v-if="errorMessage" class="error" role="alert">
@@ -114,13 +156,6 @@ onBeforeUnmount(() => {
     </p>
 
     <section class="panel">
-      <div class="heading-row">
-        <h2>Removed quizzes</h2>
-        <button type="button" :disabled="busy" @click="loadHistory(page)">
-          {{ busy ? "Loading..." : "Refresh" }}
-        </button>
-      </div>
-
       <p v-if="!loaded && busy" class="description" role="status">
         Loading quiz history...
       </p>
@@ -138,13 +173,31 @@ onBeforeUnmount(() => {
           :disabled="busy"
           @click="openQuiz(quiz.id)"
         >
-          <strong>{{ quiz.title }}</strong>
-          <span>
-            {{ quiz.question_count }} questions · {{ quiz.response_language }} ·
-            {{ quiz.status }} ·
-            {{ learningModeLabel(quiz.learning_mode) }}
+          <span class="quiz-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none">
+              <path
+                d="M7 3h7l4 4v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Zm7 0v5h4M9 12h6m-6 4h4"
+                stroke="currentColor"
+                stroke-width="1.7"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
           </span>
-          <span class="open-label">View quiz →</span>
+
+          <span class="quiz-copy">
+            <strong>{{ quiz.title }}</strong>
+            <span>
+              {{ quiz.question_count }} questions ·
+              {{ quiz.response_language }} ·
+              {{ learningModeLabel(quiz.learning_mode) }}
+            </span>
+            <span class="open-label">View quiz →</span>
+          </span>
+
+          <span class="quiz-status" :class="`status-${quiz.status}`">
+            {{ quiz.status }}
+          </span>
         </button>
       </div>
 
@@ -301,6 +354,202 @@ button:focus-visible,
 @media (prefers-reduced-motion: reduce) {
   button {
     transition: none;
+  }
+}
+.history-page {
+  gap: 1rem;
+}
+
+.history-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1rem;
+  padding: clamp(1.2rem, 3vw, 2rem);
+  border-radius: 1.2rem;
+  background: linear-gradient(110deg, #122eaa, #1359ee 58%, #078cde);
+}
+
+.history-hero .eyebrow,
+.history-hero .description {
+  color: #fff;
+}
+
+.history-hero h1 {
+  margin-top: 0.35rem;
+  color: #ffd350;
+  font-size: clamp(2rem, 4vw, 3.4rem);
+  line-height: 1.1;
+}
+
+.history-hero .description {
+  margin: 0.55rem 0 0;
+  line-height: 1.5;
+}
+
+.history-art {
+  display: block;
+  width: clamp(7rem, 18vw, 14rem);
+}
+
+.quiz-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.quiz-item {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.8rem;
+}
+
+.quiz-item .quiz-icon {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border-radius: 0.7rem;
+  color: #214be0;
+  background: #e4ddff;
+}
+
+.quiz-item:nth-child(4n + 2) .quiz-icon {
+  background: #d7f5e7;
+}
+.quiz-item:nth-child(4n + 3) .quiz-icon {
+  background: #dceaff;
+}
+.quiz-item:nth-child(4n + 4) .quiz-icon {
+  background: #ffe8d9;
+}
+
+.quiz-copy {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.quiz-copy strong {
+  color: var(--text-primary);
+  font-size: 1rem;
+}
+
+.quiz-item .quiz-status {
+  align-self: start;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  color: var(--text-secondary);
+  background: var(--nav-hover);
+  text-transform: capitalize;
+}
+
+.quiz-item .status-draft {
+  color: #78350f;
+  background: #ffe3a3;
+}
+
+.quiz-item .status-published {
+  color: #14532d;
+  background: #c9f2d7;
+}
+
+.pagination {
+  justify-content: center;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .quiz-item {
+    transition:
+      background-color 0.2s ease,
+      box-shadow 0.2s ease,
+      transform 0.2s ease;
+  }
+
+  .quiz-item:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 0.6rem 1rem rgb(30 64 175 / 20%);
+  }
+}
+
+@media (max-width: 760px) {
+  .quiz-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .history-hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .history-art {
+    display: none;
+  }
+
+  .quiz-item {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .quiz-item .quiz-status {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
+@media (min-width: 1100px) and (min-height: 700px) {
+  :global(.has-sidebar:has(.history-hero) .app-content) {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    min-height: 0;
+    box-sizing: border-box;
+  }
+
+  :global(.has-sidebar:has(.history-hero) .app-topbar) {
+    flex-shrink: 0;
+  }
+
+  :global(.has-sidebar:has(.history-hero) .page-transition-wrapper) {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .history-page {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .history-hero {
+    flex-shrink: 0;
+    padding-block: 1rem;
+  }
+
+  .history-art {
+    width: 10rem;
+  }
+
+  .history-page > .panel {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    padding: 1rem;
+  }
+
+  .panel > .quiz-list {
+    flex: 1;
+    min-height: 0;
+    align-content: start;
+    overflow-y: auto;
+    padding: 0.35rem 0.45rem 0.6rem;
+  }
+
+  .panel > .pagination {
+    flex-shrink: 0;
+    margin-top: 0.5rem;
   }
 }
 </style>

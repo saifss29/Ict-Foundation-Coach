@@ -279,10 +279,24 @@ onUnmounted(() => {
       :aria-expanded="isOpen"
       aria-controls="notification-panel"
       :aria-label="`Notifications: ${unreadCount} unread`"
+      title="Notifications"
       @click="togglePanel"
     >
-      <span aria-hidden="true">🔔</span>
-      <span>Notifications</span>
+      <svg
+        width="23"
+        height="23"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
+        <path d="M10 21h4M12 2V1" />
+      </svg>
+
       <span v-if="unreadCount > 0" class="unread-badge">
         {{ unreadCount > 99 ? "99+" : unreadCount }}
       </span>
@@ -656,5 +670,56 @@ button:focus-visible {
 .notification-root button:focus-visible {
   outline: 2px solid var(--notification-orange);
   outline-offset: 3px;
+}
+.notification-root {
+  flex: 0 0 auto;
+}
+
+.notification-root .notification-toggle {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 1px solid var(--border-color);
+  border-radius: 0.85rem;
+  background: var(--surface-color);
+  color: var(--accent-color);
+}
+
+.notification-toggle svg {
+  display: block;
+  width: 23px;
+  height: 23px;
+}
+
+.notification-toggle .unread-badge {
+  position: absolute;
+  top: -0.35rem;
+  right: -0.35rem;
+  min-width: 1.2rem;
+  min-height: 1.2rem;
+  padding: 0.1rem 0.3rem;
+  border: 2px solid var(--page-background);
+  font-size: 0.62rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.notification-root .notification-toggle:hover:not(:disabled) {
+  border-color: var(--accent-color);
+  background: var(--nav-hover);
+  color: var(--accent-color);
+  box-shadow: 0 0.5rem 1rem rgb(29 78 216 / 12%);
+}
+
+.notification-root .notification-toggle:focus-visible {
+  outline-color: var(--accent-color);
+}
+
+.notification-panel {
+  max-height: min(70vh, 32rem);
+  max-height: min(70dvh, 32rem);
 }
 </style>

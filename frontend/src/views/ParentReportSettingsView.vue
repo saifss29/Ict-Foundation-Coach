@@ -125,62 +125,176 @@ onBeforeUnmount(() => {
 
 <template>
   <main class="parent-page">
-    <header class="heading">
-      <div>
-        <p class="eyebrow">FAMILY LEARNING SUPPORT</p>
+    <header class="parent-hero">
+      <div class="hero-copy">
+        <p class="eyebrow">KEEP YOUR PARENTS INFORMED</p>
         <h1>Weekly Progress Reports</h1>
+        <p class="hero-description">
+          Learning progress reports sent directly to your inbox, every week.
+        </p>
       </div>
 
-      <button :disabled="loading || busy" @click="loadPreferences">
-        {{ loading ? "Loading…" : "Refresh status" }}
-      </button>
+      <svg
+        class="parent-hero-art"
+        width="180"
+        height="140"
+        viewBox="0 0 180 140"
+        fill="none"
+        aria-hidden="true"
+      >
+        <ellipse cx="91" cy="130" rx="73" ry="7" fill="#0641C4" opacity=".25" />
+        <path d="m20 65 54-36 54 36v54H20V65Z" fill="#BAD6FF" />
+        <rect x="41" y="14" width="68" height="88" rx="8" fill="#FFFFFF" />
+        <rect x="53" y="29" width="43" height="6" rx="3" fill="#2450DB" />
+        <rect x="53" y="45" width="9" height="9" rx="2" fill="#DCFCE7" />
+        <path
+          d="m55 49 2 2 4-5"
+          stroke="#16A34A"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+        <rect x="69" y="47" width="26" height="5" rx="2.5" fill="#9BB7F4" />
+        <rect x="53" y="62" width="9" height="9" rx="2" fill="#DCFCE7" />
+        <path
+          d="m55 66 2 2 4-5"
+          stroke="#16A34A"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+        <rect x="69" y="64" width="26" height="5" rx="2.5" fill="#9BB7F4" />
+        <path d="m20 65 54 35 54-35v54H20V65Z" fill="#E5EEFF" />
+        <path d="m20 119 40-35 14 9 14-9 40 35H20Z" fill="#FFFFFF" />
+        <rect x="133" y="91" width="11" height="28" rx="3" fill="#FACC15" />
+        <rect x="148" y="75" width="11" height="44" rx="3" fill="#FACC15" />
+        <rect x="163" y="56" width="11" height="63" rx="3" fill="#FACC15" />
+        <path
+          d="m125 28 4-8m7 17 8-2"
+          stroke="#FACC15"
+          stroke-width="4"
+          stroke-linecap="round"
+        />
+      </svg>
     </header>
 
-    <section class="panel">
-      <p>
-        Parent-er email add koro. Email owner consent confirm korar por learning
-        progress report automatic oi inbox-e jabe. Parent-er student account-e
-        login korte hobe na.
+    <section class="panel parent-settings" :aria-busy="loading || busy">
+      <h2>Parent report settings</h2>
+
+      <p v-if="loading" class="settings-loading" role="status">
+        Loading report settings…
       </p>
 
-      <p v-if="loading" role="status">Settings load hocche…</p>
-      <p v-if="errorMessage" class="error" role="alert">
-        {{ errorMessage }}
-      </p>
-      <p v-if="successMessage" class="success" role="status">
+      <div v-if="errorMessage" class="settings-error">
+        <p class="error" role="alert">{{ errorMessage }}</p>
+
+        <button
+          type="button"
+          :disabled="loading || busy"
+          @click="loadPreferences"
+        >
+          Try again
+        </button>
+      </div>
+
+      <p v-if="successMessage" class="success settings-success" role="status">
         {{ successMessage }}
       </p>
 
       <template v-if="preferences">
-        <p class="status">
-          Status:
-          <strong>
-            {{
-              preferences.verified
-                ? preferences.enabled
-                  ? "Enabled"
-                  : "Disabled by parent"
-                : preferences.parent_email
-                  ? "Parent confirmation pending"
-                  : "Not configured"
-            }}
-          </strong>
-        </p>
+        <div class="report-settings-grid">
+          <article class="setting-card">
+            <span class="setting-icon" aria-hidden="true">✉</span>
 
-        <p v-if="preferences.parent_email" class="saved-email">
-          Saved email: {{ preferences.parent_email }}
-        </p>
+            <div class="setting-copy">
+              <p class="setting-label">Report email</p>
 
-        <p v-if="preferences.verified" class="hint">
-          Parent email verified. Ei email student change korte parbe na. Parent
-          report email-er unsubscribe link diye delivery bondho korte parbe.
+              <strong class="report-email">
+                {{ preferences.parent_email || "Not added yet" }}
+              </strong>
+
+              <span
+                v-if="preferences.verified"
+                class="verification-badge verified"
+              >
+                ✓ Verified
+              </span>
+
+              <span
+                v-else-if="preferences.parent_email"
+                class="verification-badge pending"
+              >
+                Confirmation pending
+              </span>
+            </div>
+          </article>
+
+          <article class="setting-card">
+            <span
+              class="setting-icon delivery-icon"
+              :class="{
+                'delivery-enabled': preferences.verified && preferences.enabled,
+              }"
+              aria-hidden="true"
+            >
+              ↗
+            </span>
+
+            <div class="setting-copy">
+              <p class="setting-label">Report delivery</p>
+
+              <strong class="delivery-status">
+                {{
+                  preferences.verified
+                    ? preferences.enabled
+                      ? "Enabled"
+                      : "Disabled by parent"
+                    : preferences.parent_email
+                      ? "Parent confirmation pending"
+                      : "Not configured"
+                }}
+              </strong>
+
+              <p class="setting-description">Weekly learning progress report</p>
+            </div>
+          </article>
+        </div>
+
+        <p v-if="preferences.verified" class="verified-notice">
+          <svg
+            width="21"
+            height="21"
+            viewBox="0 0 24 24"
+            fill="none"
+            aria-hidden="true"
+          >
+            <rect
+              x="5"
+              y="10"
+              width="14"
+              height="11"
+              rx="2"
+              stroke="currentColor"
+              stroke-width="2"
+            />
+            <path
+              d="M8 10V7a4 4 0 0 1 8 0v3"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+            />
+          </svg>
+
+          <span> Students cannot change a verified parent email address. </span>
         </p>
 
         <form
           v-if="!preferences.verified"
+          class="parent-email-form"
           @submit.prevent="requestVerification"
         >
           <label for="parent-email">Parent/guardian email</label>
+
           <input
             id="parent-email"
             v-model="parentEmail"
@@ -202,159 +316,301 @@ onBeforeUnmount(() => {
             <button type="submit" :disabled="busy || loading">
               {{ busy ? "Processing…" : "Send verification email" }}
             </button>
-
-            <button
-              v-if="preferences.parent_email"
-              type="button"
-              class="danger"
-              :disabled="busy || loading"
-              @click="disableReports"
-            >
-              Disable reports
-            </button>
           </div>
         </form>
       </template>
     </section>
   </main>
 </template>
-
 <style scoped>
+/* Parent Reports layout */
+
 .parent-page {
-  display: grid;
-  gap: 1.5rem;
-  min-width: 0;
-  color: var(--text-primary);
+  width: 100%;
+  max-width: 90rem;
+  margin-inline: auto;
+  gap: 1rem;
+  align-content: start;
+  font-family: system-ui, sans-serif;
 }
 
-.heading,
-.actions {
+.parent-page,
+.parent-page *,
+.parent-page *::before,
+.parent-page *::after {
+  box-sizing: border-box;
+}
+
+.parent-hero {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.75rem;
+  gap: 1.5rem;
+  min-width: 0;
+  padding: 1.25rem 1.75rem;
+  border: 1px solid #1268ef;
+  border-radius: 1.2rem;
+  background: linear-gradient(110deg, #0646f5, #168cf7);
 }
 
-.eyebrow {
-  margin: 0 0 0.6rem;
-  color: var(--accent-color);
-  font-size: 0.75rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-}
-
-h1 {
-  margin: 0;
-  font-size: clamp(1.5rem, 4vw, 2.2rem);
-}
-
-.panel {
-  padding: 1.5rem;
-  border: 1px solid var(--border-color);
-  border-radius: 1rem;
-  background: var(--surface-color);
+.hero-copy {
   min-width: 0;
 }
 
-p {
-  line-height: 1.7;
+.parent-hero .eyebrow {
+  margin-bottom: 0.65rem;
+  color: #facc15;
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
 }
 
-form {
-  display: grid;
-  gap: 0.75rem;
-  max-width: 36rem;
-  margin-top: 1.25rem;
-}
-
-label {
-  font-weight: 700;
-}
-
-input {
-  box-sizing: border-box;
-  width: 100%;
-  padding: 0.8rem;
-  border: 1px solid var(--border-color);
-  border-radius: 0.65rem;
-  background: var(--page-background);
-  color: var(--text-primary);
-  font: inherit;
-}
-
-.hint {
-  margin: 0;
-  color: var(--text-secondary);
-  font-size: 0.85rem;
-}
-
-.saved-email {
+.parent-hero h1 {
+  color: #facc15;
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
+  line-height: 1.2;
   overflow-wrap: anywhere;
 }
 
-.actions {
-  justify-content: flex-start;
+.hero-description {
+  margin: 0.85rem 0 0;
+  color: #fff;
+  font-size: 0.95rem;
+  line-height: 1.7;
 }
 
-button {
-  padding: 0.75rem 1rem;
-  border: 0;
-  border-radius: 0.65rem;
-  background: #2450db;
-  color: white;
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-  transition:
-    background-color 0.2s ease,
-    box-shadow 0.2s ease,
-    transform 0.2s ease;
+.parent-hero-art {
+  display: block;
+  width: 11.25rem;
+  height: 8.75rem;
+  flex: 0 0 auto;
 }
 
-button:hover:not(:disabled) {
-  background: #1d3fb8;
-  box-shadow: 0 0.6rem 1rem rgb(30 64 175 / 20%);
-  transform: translateY(-2px);
+.parent-settings {
+  padding: 1.5rem;
+  box-shadow: 0 0.4rem 1rem rgb(29 78 216 / 5%);
 }
 
-button.danger {
-  color: #dc2626;
-  background: rgb(220 38 38 / 10%);
+.parent-settings h2 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 1.3rem;
+  line-height: 1.4;
 }
 
-button.danger:hover:not(:disabled) {
-  color: white;
-  background: #dc2626;
-  box-shadow: 0 0.6rem 1rem rgb(220 38 38 / 20%);
+.report-settings-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 1.25rem;
 }
 
-button:active:not(:disabled) {
-  transform: scale(0.98);
+.setting-card {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-width: 0;
+  padding: 1.25rem;
+  border: 1px solid var(--border-color);
+  border-radius: 0.9rem;
+  background: var(--nav-hover);
 }
 
-button:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
+.setting-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 3rem;
+  height: 3rem;
+  border: 1px solid var(--border-color);
+  border-radius: 0.85rem;
+  background: var(--surface-color);
+  color: var(--accent-color);
+  font-size: 1.6rem;
+  font-weight: 800;
 }
 
-button:focus-visible,
-input:focus-visible {
-  outline: 2px solid #2450db;
-  outline-offset: 3px;
+.setting-copy {
+  min-width: 0;
 }
 
-.error {
-  color: #dc2626;
+.setting-label {
+  margin: 0 0 0.35rem;
+  color: var(--text-secondary);
+  font-size: 0.82rem;
 }
 
-.success {
-  color: #15803d;
+.report-email,
+.delivery-status {
+  display: block;
+  color: var(--text-primary);
+  font-size: clamp(1rem, 1.5vw, 1.3rem);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.verification-badge {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 0.6rem;
+  padding: 0.3rem 0.65rem;
+  border-radius: 99px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  line-height: 1.5;
+}
+
+.verification-badge.verified {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.verification-badge.pending {
+  background: #fff0b8;
+  color: #785000;
+}
+
+.delivery-icon.delivery-enabled {
+  background: #dcfce7;
+  border-color: #bbf7d0;
+  color: #166534;
+}
+
+.setting-description {
+  margin: 0.4rem 0 0;
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  line-height: 1.6;
+}
+
+.verified-notice {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 1rem 0 0;
+  padding: 0.85rem 1rem;
+  border: 1px solid #f5df8d;
+  border-radius: 0.8rem;
+  background: #fff6d5;
+  color: #785000;
+  font-size: 0.85rem;
+  font-weight: 650;
+  line-height: 1.6;
+}
+
+.verified-notice svg {
+  flex: 0 0 auto;
+  width: 21px;
+  height: 21px;
+}
+
+.parent-email-form {
+  width: 100%;
+  max-width: 42rem;
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border-color);
+}
+
+.settings-loading {
+  margin: 1rem 0 0;
+  color: var(--text-secondary);
+}
+
+.settings-error {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.settings-error .error {
+  margin: 0;
+}
+
+.settings-success {
+  margin: 1rem 0 0;
+  padding: 0.85rem;
+  border-radius: 0.75rem;
+  background: rgb(22 163 74 / 10%);
+}
+
+/* Desktop: keep longer settings inside the available page */
+
+@media (min-width: 1100px) {
+  :global(.has-sidebar:has(.parent-page) .app-content) {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    min-height: 0;
+    box-sizing: border-box;
+  }
+
+  :global(.has-sidebar:has(.parent-page) .app-topbar) {
+    position: relative;
+    flex-shrink: 0;
+    margin-bottom: 0.65rem;
+  }
+
+  :global(.has-sidebar:has(.parent-page) .page-transition-wrapper) {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .parent-page {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .parent-hero {
+    flex-shrink: 0;
+  }
+
+  .parent-settings {
+    min-height: 0;
+    overflow-y: auto;
+  }
+}
+
+@media (min-width: 1100px) and (max-height: 780px) {
+  .parent-hero {
+    padding: 0.85rem 1.25rem;
+  }
+
+  .parent-hero-art {
+    width: 8rem;
+    height: 6rem;
+  }
+}
+
+@media (max-width: 760px) {
+  .report-settings-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media (max-width: 540px) {
-  .panel {
+  .parent-hero,
+  .parent-settings {
+    padding: 1.15rem;
+  }
+
+  .parent-hero-art {
+    display: none;
+  }
+
+  .setting-card {
+    gap: 0.75rem;
     padding: 1rem;
+  }
+
+  .setting-icon {
+    width: 2.5rem;
+    height: 2.5rem;
+    font-size: 1.3rem;
   }
 }
 </style>

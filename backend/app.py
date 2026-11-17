@@ -84,6 +84,11 @@ jwt.init_app(app)
 limiter.init_app(app)
 
 
+@jwt.invalid_token_loader
+def invalid_token(reason):
+    return jsonify({"msg": "Invalid authentication token"}), 401
+
+
 @jwt.token_in_blocklist_loader
 def is_token_revoked(jwt_header, jwt_payload):
     token_jti = jwt_payload["jti"]

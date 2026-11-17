@@ -489,15 +489,45 @@ onBeforeUnmount(() => {
 
 <template>
   <section class="messages-page">
-    <header class="page-heading">
-      <div>
+    <header class="page-heading messages-hero">
+      <div class="hero-copy">
+        <p class="hero-eyebrow">STAY CONNECTED</p>
         <h1>Messages</h1>
-        <p>Teacher ar student-er direct conversation.</p>
+        <p>Connect, ask questions, and keep learning.</p>
       </div>
 
-      <button type="button" class="secondary-button" @click="refreshMessages">
-        Refresh
-      </button>
+      <svg
+        class="messages-hero-art"
+        width="180"
+        height="130"
+        viewBox="0 0 180 130"
+        fill="none"
+        aria-hidden="true"
+      >
+        <ellipse cx="94" cy="119" rx="69" ry="7" fill="#0641C4" opacity=".25" />
+        <path
+          d="M82 47h62a18 18 0 0 1 18 18v25a18 18 0 0 1-18 18h-3l5 17-25-17H82a18 18 0 0 1-18-18V65a18 18 0 0 1 18-18Z"
+          fill="#194BD6"
+        />
+        <path
+          d="M78 41h62a18 18 0 0 1 18 18v25a18 18 0 0 1-18 18h-3l5 17-25-17H78a18 18 0 0 1-18-18V59a18 18 0 0 1 18-18Z"
+          fill="#4285FF"
+        />
+        <circle cx="92" cy="72" r="5" fill="#FACC15" />
+        <circle cx="109" cy="72" r="5" fill="#FACC15" />
+        <circle cx="126" cy="72" r="5" fill="#FACC15" />
+        <path
+          d="M35 17h58a20 20 0 0 1 20 20v24a20 20 0 0 1-20 20H58L31 98l5-17h-1a20 20 0 0 1-20-20V37a20 20 0 0 1 20-20Z"
+          fill="#D6E6FF"
+        />
+        <path
+          d="M31 11h58a20 20 0 0 1 20 20v24a20 20 0 0 1-20 20H54L27 92l5-17h-1a20 20 0 0 1-20-20V31a20 20 0 0 1 20-20Z"
+          fill="#FFFFFF"
+        />
+        <circle cx="42" cy="43" r="5" fill="#FACC15" />
+        <circle cx="60" cy="43" r="5" fill="#FACC15" />
+        <circle cx="78" cy="43" r="5" fill="#FACC15" />
+      </svg>
     </header>
 
     <p v-if="errorMessage" class="error-message" role="alert">
@@ -512,9 +542,10 @@ onBeforeUnmount(() => {
           @submit.prevent="startConversation"
         >
           <h2>Contact a teacher</h2>
-          <p>Class-e join na koreo teacher-ke message dite parbe.</p>
+          <p>Have a question? Start a conversation with a teacher.</p>
 
           <label for="message-teacher">Teacher</label>
+
           <select
             id="message-teacher"
             v-model="selectedTeacher"
@@ -575,9 +606,20 @@ onBeforeUnmount(() => {
             :aria-pressed="conversation.id === conversationId"
             @click="openConversation(conversation.id)"
           >
-            <span>
-              <strong>{{ conversation.other_user.name }}</strong>
-              <small>{{ conversation.other_user.role }}</small>
+            <span class="conversation-identity">
+              <span class="person-avatar" aria-hidden="true">
+                {{
+                  (conversation.other_user.name || "User")
+                    .trim()
+                    .charAt(0)
+                    .toUpperCase()
+                }}
+              </span>
+
+              <span class="conversation-copy">
+                <strong>{{ conversation.other_user.name }}</strong>
+                <small>{{ conversation.other_user.role }}</small>
+              </span>
             </span>
 
             <span v-if="conversation.unread_count" class="unread-badge">
@@ -603,8 +645,19 @@ onBeforeUnmount(() => {
 
         <template v-else-if="currentConversation">
           <header class="chat-heading">
-            <h2>{{ currentConversation.other_user.name }}</h2>
-            <span>{{ currentConversation.other_user.role }}</span>
+            <span class="person-avatar" aria-hidden="true">
+              {{
+                (currentConversation.other_user.name || "User")
+                  .trim()
+                  .charAt(0)
+                  .toUpperCase()
+              }}
+            </span>
+
+            <div class="chat-person">
+              <h2>{{ currentConversation.other_user.name }}</h2>
+              <span>{{ currentConversation.other_user.role }}</span>
+            </div>
           </header>
 
           <div
@@ -655,19 +708,53 @@ onBeforeUnmount(() => {
 
               <button type="submit" :disabled="!draft.trim() || isSending">
                 {{ isSending ? "Sending..." : "Send message" }}
+                <span aria-hidden="true">→</span>
               </button>
             </div>
           </form>
         </template>
 
-        <p v-else class="empty-state">
-          Select a conversation to read or send messages.
-        </p>
+        <div v-else class="empty-state chat-welcome">
+          <svg
+            class="empty-chat-art"
+            width="160"
+            height="115"
+            viewBox="0 0 160 115"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path
+              d="M85 48h35a25 25 0 0 1 25 25v3a25 25 0 0 1-12 21l5 14-24-10H91a25 25 0 0 1-25-25"
+              stroke="#EBC852"
+              stroke-width="4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+            <path
+              d="M39 10h40a28 28 0 0 1 28 28v3a28 28 0 0 1-28 28H49L20 84l6-20A28 28 0 0 1 11 41v-3a28 28 0 0 1 28-28Z"
+              stroke="#168CF7"
+              stroke-width="4"
+              stroke-linejoin="round"
+            />
+            <g fill="#168CF7">
+              <circle cx="40" cy="39" r="5" />
+              <circle cx="59" cy="39" r="5" />
+              <circle cx="78" cy="39" r="5" />
+            </g>
+            <g fill="#EBC852">
+              <circle cx="94" cy="78" r="4" />
+              <circle cx="111" cy="78" r="4" />
+              <circle cx="128" cy="78" r="4" />
+            </g>
+          </svg>
+
+          <h2>Your conversations start here</h2>
+          <p>Select a conversation to read or send messages.</p>
+        </div>
       </section>
     </div>
   </section>
 </template>
-
 <style scoped>
 .messages-page {
   color: var(--text-primary);
@@ -1009,5 +1096,374 @@ textarea:focus-visible {
 .messages-page .new-conversation button:active:not(:disabled),
 .messages-page .conversation-button:active:not(:disabled) {
   transform: scale(0.98);
+}
+@media (min-width: 801px) {
+  /* Shudhu Messages route-er parent layout */
+  :global(.has-sidebar:has(.messages-page) .app-content) {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    min-height: 0;
+    box-sizing: border-box;
+  }
+
+  :global(.has-sidebar:has(.messages-page) .app-topbar) {
+    flex-shrink: 0;
+  }
+
+  :global(.has-sidebar:has(.messages-page) .page-transition-wrapper) {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .messages-page {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .page-heading {
+    flex-shrink: 0;
+    margin-bottom: 0.75rem;
+  }
+
+  .page-heading p {
+    margin-top: 0.25rem;
+  }
+
+  .error-message {
+    flex-shrink: 0;
+  }
+
+  .messages-layout {
+    flex: 1;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .conversation-panel {
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .chat-panel {
+    min-height: 0;
+  }
+
+  .chat-heading,
+  .message-form {
+    flex-shrink: 0;
+  }
+
+  .message-list {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .message-bubble,
+  .older-button {
+    flex-shrink: 0;
+  }
+
+  .message-form textarea {
+    resize: none;
+  }
+}
+/* Updated Messages layout */
+
+.messages-page {
+  width: 100%;
+  max-width: 90rem;
+  margin-inline: auto;
+  font-family: system-ui, sans-serif;
+}
+
+.messages-page,
+.messages-page *,
+.messages-page *::before,
+.messages-page *::after {
+  box-sizing: border-box;
+}
+
+.page-heading.messages-hero {
+  padding: 1.1rem 1.5rem;
+  margin-bottom: 1rem;
+  border: 1px solid #1268ef;
+  border-radius: 1.2rem;
+  background: linear-gradient(110deg, #0646f5, #168cf7);
+}
+
+.hero-copy {
+  min-width: 0;
+}
+
+.messages-hero .hero-eyebrow {
+  margin: 0 0 0.65rem;
+  color: #facc15;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+.messages-hero h1 {
+  color: #facc15;
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
+  line-height: 1.2;
+}
+
+.messages-hero .hero-copy > p:last-child {
+  margin-top: 0.75rem;
+  color: #fff;
+  font-size: 0.95rem;
+  line-height: 1.7;
+}
+
+.messages-hero-art {
+  display: block;
+  flex: 0 0 auto;
+  width: 11.25rem;
+  height: 8.125rem;
+}
+
+.messages-layout {
+  grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
+}
+
+.conversation-panel,
+.chat-panel {
+  border-radius: 1.1rem;
+  box-shadow: 0 0.4rem 1rem rgb(29 78 216 / 5%);
+}
+
+.conversation-panel {
+  padding: 1.1rem;
+}
+
+.conversation-panel h2 {
+  font-size: 1.1rem;
+  line-height: 1.4;
+}
+
+.new-conversation {
+  gap: 0.75rem;
+  margin-bottom: 1.1rem;
+  padding-bottom: 1.1rem;
+}
+
+.new-conversation p {
+  margin-top: 0;
+  font-size: 0.82rem;
+  line-height: 1.7;
+}
+
+.new-conversation label {
+  font-size: 0.82rem;
+}
+
+.new-conversation select,
+.new-conversation button {
+  font-size: 0.85rem;
+}
+
+.conversation-identity {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.person-avatar {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 2.65rem;
+  height: 2.65rem;
+  border-radius: 0.8rem;
+  background: linear-gradient(145deg, #168cf7, #0646f5);
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.conversation-copy {
+  min-width: 0;
+}
+
+.conversation-copy strong {
+  display: block;
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.conversation-copy small {
+  font-size: 0.75rem;
+  text-transform: capitalize;
+}
+
+.conversation-button {
+  padding: 0.8rem;
+}
+
+.conversation-button.selected {
+  background: var(--nav-hover);
+}
+
+.chat-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 1rem 1.2rem;
+  border-radius: 1.1rem 1.1rem 0 0;
+  background: var(--nav-hover);
+}
+
+.chat-person {
+  min-width: 0;
+}
+
+.chat-person h2 {
+  overflow-wrap: anywhere;
+}
+
+.chat-heading .person-avatar {
+  display: grid;
+  margin-top: 0;
+  color: #fff;
+  font-size: 1rem;
+}
+
+.chat-person > span {
+  font-size: 0.75rem;
+  text-transform: capitalize;
+}
+
+.message-list {
+  background: var(--page-background);
+}
+
+.message-bubble {
+  min-width: 0;
+  background: var(--surface-color);
+  font-size: 0.88rem;
+}
+
+.message-bubble.mine {
+  background: var(--accent-color);
+}
+
+.message-form {
+  border-radius: 0 0 1.1rem 1.1rem;
+  background: var(--surface-color);
+}
+
+.message-form textarea {
+  display: block;
+  font-size: 0.88rem;
+  line-height: 1.6;
+}
+
+.compose-footer button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  font-size: 0.85rem;
+}
+
+.compose-footer small {
+  font-size: 0.75rem;
+}
+
+.chat-welcome {
+  width: 100%;
+  max-width: 40rem;
+}
+
+.empty-chat-art {
+  display: block;
+  width: 10rem;
+  height: 7.1875rem;
+  margin: 0 auto 1.25rem;
+}
+
+.chat-welcome h2 {
+  color: var(--text-primary);
+  font-size: clamp(1.15rem, 2vw, 1.65rem);
+  line-height: 1.4;
+}
+
+.chat-welcome p {
+  margin-top: 0.65rem;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  line-height: 1.7;
+}
+
+@media (min-width: 801px) {
+  :global(.has-sidebar:has(.messages-page) .app-topbar) {
+    position: relative;
+    margin-bottom: 0.65rem;
+  }
+
+  .message-form textarea {
+    max-height: 8rem;
+    overflow-y: auto;
+  }
+}
+
+@media (min-width: 801px) and (max-height: 780px) {
+  .page-heading.messages-hero {
+    padding: 0.85rem 1.15rem;
+  }
+
+  .messages-hero-art {
+    width: 7rem;
+    height: 5.5rem;
+  }
+
+  .messages-hero h1 {
+    font-size: 1.8rem;
+  }
+
+  .messages-hero .hero-eyebrow {
+    margin-bottom: 0.35rem;
+  }
+
+  .messages-hero .hero-copy > p:last-child {
+    margin-top: 0.45rem;
+  }
+
+  .message-form {
+    padding: 0.75rem;
+  }
+}
+
+@media (max-width: 800px) {
+  .messages-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 540px) {
+  .page-heading.messages-hero {
+    padding: 1.15rem;
+  }
+
+  .messages-hero-art {
+    display: none;
+  }
+
+  .chat-welcome {
+    padding: 1.25rem;
+  }
+
+  .conversation-panel {
+    padding: 1rem;
+  }
 }
 </style>

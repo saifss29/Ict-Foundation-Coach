@@ -4,6 +4,7 @@ import { RouterLink, RouterView, useRoute, useRouter } from "vue-router";
 import { useStore } from "vuex";
 import NotificationPanel from "./components/NotificationPanel.vue";
 import ConfirmDialog from "./components/ConfirmDialog.vue";
+import SidebarIcon from "./components/SidebarIcon.vue";
 
 const router = useRouter();
 const route = useRoute();
@@ -69,6 +70,112 @@ async function logout() {
     logoutError.value = error.message;
   }
 }
+const sidebarLinks = computed(() => {
+  const links = [];
+
+  if (isTeacher.value) {
+    links.push(
+      {
+        label: "Dashboard",
+        icon: "dashboard",
+        to: "/teacher",
+      },
+      {
+        label: "Teacher Quizzes",
+        icon: "quizzes",
+        to: { name: "teacher-quizzes" },
+      },
+      {
+        label: "Learning Assignments",
+        icon: "written",
+        to: { name: "teacher-learning-assignments" },
+      },
+    );
+  } else if (isStudent.value) {
+    links.push(
+      {
+        label: "Dashboard",
+        icon: "dashboard",
+        to: { name: "student-dashboard" },
+      },
+      {
+        label: "Tutor",
+        icon: "tutor",
+        to: "/",
+      },
+      {
+        label: "Quiz Practice",
+        icon: "practice",
+        to: { name: "quiz-practice" },
+      },
+      {
+        label: "My Classes",
+        icon: "classes",
+        to: "/classes",
+      },
+      {
+        label: "Assigned Quizzes",
+        icon: "quizzes",
+        to: { name: "student-assignments" },
+      },
+      {
+        label: "Written & Practical",
+        icon: "written",
+        to: { name: "student-learning-assignments" },
+      },
+      {
+        label: "Offline Exam Results",
+        icon: "results",
+        to: { name: "student-exam-results" },
+      },
+      {
+        label: "Progress",
+        icon: "progress",
+        to: "/progress",
+      },
+      {
+        label: "Feedback",
+        icon: "feedback",
+        to: "/feedback",
+      },
+      {
+        label: "Parent Reports",
+        icon: "parents",
+        to: { name: "parent-report-settings" },
+      },
+    );
+  } else if (!isAuthenticated.value) {
+    links.push(
+      {
+        label: "Log in",
+        icon: "login",
+        to: "/login",
+      },
+      {
+        label: "Register",
+        icon: "register",
+        to: "/register",
+      },
+    );
+  }
+
+  if (isAuthenticated.value && (isStudent.value || isTeacher.value)) {
+    links.push(
+      {
+        label: "Calendar",
+        icon: "calendar",
+        to: { name: "calendar" },
+      },
+      {
+        label: "Messages",
+        icon: "messages",
+        to: { name: "messages" },
+      },
+    );
+  }
+
+  return links;
+});
 </script>
 
 <template>
@@ -83,6 +190,7 @@ async function logout() {
     <aside
       v-if="showAppHeader"
       class="app-sidebar"
+      :class="{ 'teacher-sidebar': isTeacher }"
       @mouseenter="isSidebarExpanded = true"
       @mouseleave="isSidebarExpanded = false"
     >
@@ -96,188 +204,45 @@ async function logout() {
       </RouterLink>
 
       <nav class="sidebar-nav" aria-label="Main navigation">
-        <template v-if="isTeacher">
-          <RouterLink
-            to="/teacher"
-            class="sidebar-link"
-            aria-label="Teacher dashboard"
-            title="Teacher dashboard"
-          >
-            <span class="nav-icon" aria-hidden="true">⌂</span>
-            <span class="nav-label">Dashboard</span>
-          </RouterLink>
-
-          <RouterLink
-            :to="{ name: 'teacher-quizzes' }"
-            class="sidebar-link"
-            aria-label="Teacher quizzes"
-            title="Teacher quizzes"
-          >
-            <span class="nav-icon" aria-hidden="true">▤</span>
-            <span class="nav-label">Teacher Quizzes</span>
-          </RouterLink>
-          <RouterLink
-            :to="{ name: 'teacher-learning-assignments' }"
-            class="sidebar-link"
-            aria-label="Learning assignments"
-            title="Learning assignments"
-          >
-            <span class="nav-icon" aria-hidden="true">✎</span>
-            <span class="nav-label">Learning Assignments</span>
-          </RouterLink>
-        </template>
-
-        <template v-else-if="isStudent">
-          <RouterLink
-            :to="{ name: 'student-dashboard' }"
-            class="sidebar-link"
-            aria-label="Student dashboard"
-            title="Dashboard"
-          >
-            <span class="nav-icon" aria-hidden="true">⌂</span>
-            <span class="nav-label">Dashboard</span>
-          </RouterLink>
-          <RouterLink
-            to="/"
-            class="sidebar-link"
-            aria-label="Tutor"
-            title="Tutor"
-          >
-            <span class="nav-icon" aria-hidden="true">✦</span>
-            <span class="nav-label">Tutor</span>
-          </RouterLink>
-
-          <RouterLink
-            :to="{ name: 'quiz-practice' }"
-            class="sidebar-link"
-            aria-label="Quiz Practice"
-            title="Quiz Practice"
-          >
-            <span class="nav-icon" aria-hidden="true">?</span>
-            <span class="nav-label">Quiz Practice</span>
-          </RouterLink>
-
-          <RouterLink
-            to="/classes"
-            class="sidebar-link"
-            aria-label="My classes"
-            title="My classes"
-          >
-            <span class="nav-icon" aria-hidden="true">▤</span>
-            <span class="nav-label">My Classes</span>
-          </RouterLink>
-          <RouterLink
-            :to="{ name: 'student-assignments' }"
-            class="sidebar-link"
-            aria-label="Assigned quizzes"
-            title="Assigned quizzes"
-          >
-            <span class="nav-icon" aria-hidden="true">✓</span>
-            <span class="nav-label">Assigned Quizzes</span>
-          </RouterLink>
-          <RouterLink
-            :to="{ name: 'student-learning-assignments' }"
-            class="sidebar-link"
-            aria-label="Learning assignments"
-            title="Learning assignments"
-          >
-            <span class="nav-icon" aria-hidden="true">✎</span>
-            <span class="nav-label">Learning Assignments</span>
-          </RouterLink>
-          <RouterLink
-            :to="{ name: 'student-exam-results' }"
-            class="sidebar-link"
-            aria-label="Exam results"
-            title="Exam results"
-          >
-            <span class="nav-icon" aria-hidden="true">▥</span>
-            <span class="nav-label">Exam Results</span>
-          </RouterLink>
-
-          <RouterLink
-            to="/progress"
-            class="sidebar-link"
-            aria-label="Progress"
-            title="Progress"
-          >
-            <span class="nav-icon" aria-hidden="true">↗</span>
-            <span class="nav-label">Progress</span>
-          </RouterLink>
-          <RouterLink
-            to="/feedback"
-            class="sidebar-link"
-            aria-label="Teacher feedback"
-            title="Teacher feedback"
-          >
-            <span class="nav-icon" aria-hidden="true">✉</span>
-            <span class="nav-label">Feedback</span>
-          </RouterLink>
-          <RouterLink
-            :to="{ name: 'parent-report-settings' }"
-            class="sidebar-link"
-            aria-label="Parent reports"
-            title="Parent reports"
-          >
-            <span class="nav-icon" aria-hidden="true">♡</span>
-            <span class="nav-label">Parent Reports</span>
-          </RouterLink>
-        </template>
-
-        <template v-else-if="!isAuthenticated">
-          <RouterLink to="/login" class="sidebar-link" aria-label="Log in">
-            <span class="nav-icon" aria-hidden="true">→</span>
-            <span class="nav-label">Log in</span>
-          </RouterLink>
-
-          <RouterLink to="/register" class="sidebar-link" aria-label="Register">
-            <span class="nav-icon" aria-hidden="true">+</span>
-            <span class="nav-label">Register</span>
-          </RouterLink>
-        </template>
-
         <RouterLink
-          v-if="isAuthenticated && (isStudent || isTeacher)"
-          :to="{ name: 'calendar' }"
+          v-for="link in sidebarLinks"
+          :key="link.label"
+          :to="link.to"
           class="sidebar-link"
-          aria-label="Calendar"
-          title="Calendar"
+          :aria-label="link.label"
+          :title="link.label"
         >
-          <span class="nav-icon" aria-hidden="true">▦</span>
-          <span class="nav-label">Calendar</span>
-        </RouterLink>
+          <span class="nav-icon" aria-hidden="true">
+            <SidebarIcon :name="link.icon" />
+          </span>
 
-        <RouterLink
-          v-if="isAuthenticated && (isStudent || isTeacher)"
-          :to="{ name: 'messages' }"
-          class="sidebar-link"
-          aria-label="Messages"
-          title="Messages"
-        >
-          <span class="nav-icon" aria-hidden="true">☏</span>
-          <span class="nav-label">Messages</span>
+          <span class="nav-label">{{ link.label }}</span>
         </RouterLink>
       </nav>
 
       <div class="sidebar-bottom">
-        <div v-if="isAuthenticated" class="user-summary">
-          <span class="user-avatar">
-            {{ currentUser?.name?.charAt(0) || "S" }}
+        <RouterLink
+          v-if="isTeacher"
+          :to="{ name: 'teacher-pricing' }"
+          class="sidebar-link"
+          aria-label="Plans & Pricing"
+          title="Plans & Pricing"
+        >
+          <span class="nav-icon" aria-hidden="true">
+            <SidebarIcon name="pricing" />
           </span>
-
-          <span class="user-details">
-            <small>{{ accountLabel }}</small>
-            <strong>{{ currentUser?.name }}</strong>
-          </span>
-        </div>
-
+          <span class="nav-label">Plans &amp; Pricing</span>
+        </RouterLink>
         <button
           type="button"
           class="sidebar-action"
           :aria-pressed="theme === 'dark'"
+          :aria-label="theme === 'dark' ? 'Light mode' : 'Dark mode'"
+          :title="theme === 'dark' ? 'Light mode' : 'Dark mode'"
           @click="toggleTheme"
         >
-          <span class="sidebar-action-icon">
-            {{ theme === "dark" ? "☀" : "◐" }}
+          <span class="sidebar-action-icon" aria-hidden="true">
+            <SidebarIcon :name="theme === 'dark' ? 'sun' : 'moon'" />
           </span>
 
           <span class="sidebar-action-label">
@@ -289,9 +254,14 @@ async function logout() {
           v-if="isAuthenticated"
           type="button"
           class="sidebar-action logout-button"
+          aria-label="Log out"
+          title="Log out"
           @click="logout"
         >
-          <span class="sidebar-action-icon">↪</span>
+          <span class="sidebar-action-icon" aria-hidden="true">
+            <SidebarIcon name="logout" />
+          </span>
+
           <span class="sidebar-action-label">Log out</span>
         </button>
 
@@ -301,8 +271,22 @@ async function logout() {
       </div>
     </aside>
 
-    <main class="app-content">
+    <main
+      class="app-content"
+      :class="{ 'pricing-content': route.name === 'teacher-pricing' }"
+    >
       <div v-if="showAppHeader && isAuthenticated" class="app-topbar">
+        <div class="topbar-account">
+          <span class="topbar-avatar" aria-hidden="true">
+            {{ currentUser?.name?.charAt(0)?.toUpperCase() || "S" }}
+          </span>
+
+          <div class="topbar-user">
+            <strong>{{ currentUser?.name }}</strong>
+            <small>{{ accountLabel }}</small>
+          </div>
+        </div>
+
         <NotificationPanel :key="currentUser?.id" />
       </div>
 
@@ -685,6 +669,212 @@ async function logout() {
   min-width: 0;
   margin-bottom: 1rem;
 }
+@media (min-width: 781px) {
+  .app-shell.has-sidebar {
+    align-items: start;
+  }
+
+  .app-sidebar {
+    height: 100dvh;
+    min-height: 0;
+    padding: 0.75rem;
+    overflow-y: auto;
+  }
+
+  .brand,
+  .sidebar-expanded .brand {
+    padding-bottom: 0.65rem;
+  }
+
+  .sidebar-nav {
+    gap: 0.2rem;
+  }
+
+  .sidebar-link,
+  .sidebar-action {
+    padding: 0.45rem 0.6rem;
+    font-size: 0.82rem;
+    line-height: 1.25;
+  }
+
+  .sidebar-bottom {
+    gap: 0.3rem;
+    padding-top: 0.5rem;
+  }
+
+  .user-summary,
+  .sidebar-expanded .user-summary {
+    padding-block: 0.45rem;
+    margin-bottom: 0;
+  }
+
+  .has-sidebar .app-content {
+    padding: 1rem;
+  }
+
+  .app-topbar {
+    margin-bottom: 0.5rem;
+  }
+}
+.app-topbar {
+  align-items: center;
+  gap: 1rem;
+}
+
+.topbar-account {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.topbar-avatar {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1px solid #edca46;
+  border-radius: 50%;
+  background: #facc15;
+  color: #172554;
+  font-size: 1rem;
+  font-weight: 850;
+}
+
+.topbar-user {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.topbar-user strong {
+  max-width: 15rem;
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: 0.85rem;
+  font-weight: 750;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.topbar-user small {
+  color: var(--text-secondary);
+  font-size: 0.6rem;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+}
+
+@media (max-width: 540px) {
+  .app-topbar {
+    gap: 0.75rem;
+  }
+
+  .topbar-user strong {
+    max-width: 10rem;
+    font-size: 0.78rem;
+  }
+}
+@media (min-width: 781px) {
+  .app-sidebar {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    min-height: 0;
+    padding: 0.75rem;
+    overflow: hidden;
+  }
+
+  .brand,
+  .sidebar-expanded .brand {
+    flex-shrink: 0;
+    min-height: 0;
+    padding-top: 0;
+    padding-bottom: 0.85rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .sidebar-nav {
+    display: grid;
+    flex: 1;
+    min-height: 0;
+    grid-auto-rows: minmax(0, 1fr);
+    gap: 0.15rem;
+    padding-bottom: 0.5rem;
+  }
+
+  .sidebar-link,
+  .sidebar-expanded .sidebar-link {
+    min-height: 0;
+    max-height: 2.65rem;
+    padding-block: 0.15rem;
+    align-self: stretch;
+  }
+
+  .nav-icon {
+    width: clamp(1.4rem, 3.5dvh, 2rem);
+    height: clamp(1.4rem, 3.5dvh, 2rem);
+    flex-basis: clamp(1.4rem, 3.5dvh, 2rem);
+    max-height: 100%;
+  }
+
+  .nav-icon svg {
+    width: 1.15rem;
+    height: 1.15rem;
+    max-height: 100%;
+  }
+
+  .sidebar-bottom {
+    flex-shrink: 0;
+    gap: 0.2rem;
+    margin-top: 0;
+    padding-top: 0.5rem;
+    border-top: 1px solid rgb(255 255 255 / 18%);
+  }
+
+  .sidebar-action,
+  .sidebar-expanded .sidebar-action {
+    min-height: 2.25rem;
+    padding-block: 0.2rem;
+  }
+}
+</style>
+<style>
+/* Shared sizing for every page */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family:
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+#app {
+  min-height: 100dvh;
+  width: 100%;
+}
 </style>
 
 <style>
@@ -752,6 +942,230 @@ async function logout() {
   .recommendation-card a,
   .chat-form button {
     transition: none;
+  }
+}
+/* Sidebar appearance and alignment */
+
+.app-sidebar {
+  background: linear-gradient(165deg, #1428bd, #142aa8);
+}
+
+.dark-theme .app-sidebar {
+  background: linear-gradient(165deg, #0b1b63, #071442);
+}
+
+.brand {
+  flex-shrink: 0;
+}
+
+.nav-icon,
+.sidebar-action-icon {
+  width: 2rem;
+  height: 2rem;
+  flex: 0 0 2rem;
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-radius: 0.65rem;
+  background: rgb(255 255 255 / 9%);
+  color: #facc15;
+}
+
+.nav-icon svg,
+.sidebar-action-icon svg {
+  display: block;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.sidebar-link {
+  position: relative;
+}
+
+.sidebar-link.router-link-active::before {
+  content: "";
+  position: absolute;
+  top: 0.5rem;
+  bottom: 0.5rem;
+  left: 0.2rem;
+  width: 0.22rem;
+  border-radius: 99px;
+  background: #facc15;
+}
+
+.sidebar-link.router-link-active .nav-icon {
+  border-color: #dbe5ff;
+  background: #eaf0ff;
+  color: #1d4ed8;
+}
+
+.sidebar-link:focus-visible,
+.sidebar-action:focus-visible,
+.brand:focus-visible {
+  outline: 2px solid #facc15;
+  outline-offset: 2px;
+}
+
+.sidebar-bottom {
+  flex-shrink: 0;
+}
+
+@media (min-width: 781px) {
+  .app-sidebar {
+    padding: 1rem 0.75rem 0.75rem;
+    scrollbar-width: thin;
+  }
+
+  .brand,
+  .sidebar-expanded .brand {
+    min-height: 4rem;
+    padding: 0.2rem 0 1.25rem;
+    margin-bottom: 1rem;
+    border-bottom: 1px solid rgb(255 255 255 / 20%);
+  }
+
+  .sidebar-expanded .brand {
+    gap: 0.65rem;
+    padding-inline: 0.35rem;
+  }
+
+  .brand-icon {
+    width: 2.6rem;
+    height: 2.6rem;
+    flex-basis: 2.6rem;
+    border-radius: 0.85rem;
+  }
+
+  .app-label {
+    font-size: 0.56rem;
+    letter-spacing: 0.065em;
+  }
+
+  .brand strong {
+    font-size: 1rem;
+    line-height: 1.4;
+  }
+
+  .sidebar-nav {
+    flex-shrink: 0;
+    gap: 0.25rem;
+    padding-bottom: 0.85rem;
+  }
+
+  .sidebar-link,
+  .sidebar-action {
+    min-height: 2.65rem;
+    padding: 0.3rem 0.45rem;
+    font-size: 0.78rem;
+    line-height: 1.3;
+  }
+
+  .sidebar-expanded .sidebar-link,
+  .sidebar-expanded .sidebar-action {
+    gap: 0.65rem;
+    padding-inline: 0.7rem;
+  }
+
+  .sidebar-bottom {
+    gap: 0.25rem;
+    padding-top: 0.65rem;
+  }
+
+  .user-summary,
+  .sidebar-expanded .user-summary {
+    min-height: 3.5rem;
+    padding-block: 0.65rem;
+  }
+
+  .sidebar-expanded .user-summary {
+    padding-inline: 0.7rem;
+    gap: 0.65rem;
+  }
+
+  .user-avatar {
+    width: 2rem;
+    height: 2rem;
+    flex-basis: 2rem;
+  }
+
+  .user-summary strong {
+    font-size: 0.8rem;
+  }
+
+  .user-summary small {
+    font-size: 0.58rem;
+  }
+}
+
+/* Compact spacing for shorter displays */
+
+@media (min-width: 781px) and (max-height: 800px) {
+  .app-sidebar {
+    padding-top: 0.75rem;
+  }
+
+  .brand,
+  .sidebar-expanded .brand {
+    padding-bottom: 0.85rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .sidebar-nav {
+    gap: 0.15rem;
+    padding-bottom: 0.5rem;
+  }
+
+  .sidebar-link,
+  .sidebar-action {
+    min-height: 2.3rem;
+    padding-block: 0.2rem;
+  }
+
+  .nav-icon,
+  .sidebar-action-icon {
+    width: 1.8rem;
+    height: 1.8rem;
+    flex-basis: 1.8rem;
+  }
+
+  .sidebar-bottom {
+    gap: 0.15rem;
+    padding-top: 0.35rem;
+  }
+
+  .user-summary,
+  .sidebar-expanded .user-summary {
+    min-height: 3rem;
+    padding-block: 0.4rem;
+  }
+}
+@media (min-width: 781px) {
+  .app-sidebar.teacher-sidebar {
+    background: linear-gradient(160deg, #0b1548, #152eac);
+  }
+
+  .teacher-sidebar .sidebar-nav {
+    flex: 0 1 auto;
+    grid-auto-rows: auto;
+    align-content: start;
+    gap: 0.35rem;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+  .teacher-sidebar .sidebar-bottom {
+    margin-top: auto;
+  }
+
+  .teacher-sidebar .sidebar-link.router-link-active {
+    background: #e1edff;
+    color: #172554;
+  }
+}
+@media (min-width: 1024px) {
+  .has-sidebar .app-content.pricing-content {
+    padding-block: 0.65rem;
+  }
+
+  .pricing-content .app-topbar {
+    margin-bottom: 0.35rem;
   }
 }
 </style>

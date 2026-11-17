@@ -155,127 +155,208 @@ onMounted(loadClasses);
 
 <template>
   <section class="student-classes" aria-labelledby="student-classes-heading">
-    <h2 id="student-classes-heading">Your classes</h2>
+    <section class="join-card" aria-labelledby="join-class-heading">
+      <div class="join-card-heading">
+        <span class="join-icon" aria-hidden="true">
+          <svg width="34" height="34" viewBox="0 0 48 48" fill="none">
+            <circle cx="18" cy="18" r="10" fill="currentColor" />
+            <circle cx="18" cy="18" r="3" fill="var(--surface-color, white)" />
+            <path d="M12 26 4 34v9h8v-6h6v-6l4-4" fill="currentColor" />
+            <path
+              d="m33 9 4-5m0 14h7m-15-13V1"
+              stroke="#facc15"
+              stroke-width="4"
+              stroke-linecap="round"
+            />
+          </svg>
+        </span>
 
-    <p class="intro">
-      Teacher-er code diye join korle tini tomar quiz progress dekhte parben.
-    </p>
-
-    <form class="join-form" @submit.prevent="joinClass">
-      <label for="class-join-code">Class code</label>
-
-      <div class="form-row">
-        <input
-          id="class-join-code"
-          v-model="joinCode"
-          type="text"
-          placeholder="Example: A7K9M2PX"
-          autocomplete="off"
-          autocapitalize="characters"
-          :spellcheck="false"
-          :disabled="isBusy"
-          required
-        />
-
-        <button type="submit" :disabled="isBusy">
-          {{ isJoining ? "Joining..." : "Join class" }}
-        </button>
+        <div>
+          <h2 id="join-class-heading">Join a class</h2>
+          <p class="join-description">
+            Teacher-er code diye tomar classroom-e join koro.
+          </p>
+        </div>
       </div>
 
-      <p v-if="joinError" class="error-message" role="alert">
-        {{ joinError }}
+      <form class="join-form" @submit.prevent="joinClass">
+        <label for="class-join-code">Class code</label>
+
+        <div class="form-row">
+          <input
+            id="class-join-code"
+            v-model="joinCode"
+            type="text"
+            placeholder="Example: A7K9M2PX"
+            autocomplete="off"
+            autocapitalize="characters"
+            :spellcheck="false"
+            :disabled="isBusy"
+            required
+          />
+
+          <button type="submit" :disabled="isBusy">
+            {{ isJoining ? "Joining..." : "Join class" }}
+            <span v-if="!isJoining" aria-hidden="true"> →</span>
+          </button>
+        </div>
+
+        <p v-if="joinError" class="error-message" role="alert">
+          {{ joinError }}
+        </p>
+      </form>
+
+      <p v-if="successMessage" class="success-message" role="status">
+        {{ successMessage }}
       </p>
-    </form>
 
-    <p v-if="successMessage" class="success-message" role="status">
-      {{ successMessage }}
-    </p>
-
-    <p v-if="leaveError" class="error-message leave-error" role="alert">
-      {{ leaveError }}
-    </p>
-
-    <div class="class-list" :aria-busy="isLoading || leavingClassId !== null">
-      <p v-if="isLoading" class="status-message" role="status">
-        Loading your classes...
-      </p>
-
-      <div v-else-if="loadError">
-        <p class="error-message" role="alert">{{ loadError }}</p>
-
-        <button
-          type="button"
-          class="retry-button"
-          :disabled="isBusy"
-          @click="loadClasses"
-        >
-          Try again
-        </button>
+      <div class="join-note">
+        <span class="info-icon" aria-hidden="true">i</span>
+        <p>
+          Teacher-er code diye join korle tini tomar quiz progress dekhte
+          parben.
+        </p>
       </div>
+    </section>
 
-      <p v-else-if="classes.length === 0" class="status-message">
-        You have not joined a class yet. You can still use the tutor and
-        quizzes.
+    <section class="joined-panel" aria-labelledby="student-classes-heading">
+      <header class="joined-heading">
+        <h2 id="student-classes-heading">Your joined classes</h2>
+
+        <span v-if="!isLoading && !loadError" class="class-count">
+          {{ classes.length }}
+          {{ classes.length === 1 ? "class" : "classes" }}
+        </span>
+      </header>
+
+      <p v-if="leaveError" class="error-message leave-error" role="alert">
+        {{ leaveError }}
       </p>
 
-      <ul v-else>
-        <li v-for="classroom in classes" :key="classroom.id">
-          <div class="class-row">
-            <span class="class-icon" aria-hidden="true">▤</span>
+      <div class="class-list" :aria-busy="isLoading || leavingClassId !== null">
+        <p v-if="isLoading" class="status-message list-state" role="status">
+          Loading your classes...
+        </p>
 
-            <div class="class-info">
-              <strong>{{ classroom.name }}</strong>
-              <small>
-                Teacher: {{ classroom.teacher_name || "Teacher" }}
-              </small>
+        <div v-else-if="loadError" class="list-state">
+          <p class="error-message" role="alert">{{ loadError }}</p>
+
+          <button
+            type="button"
+            class="retry-button"
+            :disabled="isBusy"
+            @click="loadClasses"
+          >
+            Try again
+          </button>
+        </div>
+
+        <div v-else-if="classes.length === 0" class="list-state empty-classes">
+          <span class="empty-class-icon" aria-hidden="true">▤</span>
+          <h3>Your classroom journey starts here</h3>
+          <p class="status-message">
+            You have not joined a class yet. You can still use the tutor and
+            quizzes.
+          </p>
+        </div>
+
+        <ul v-else>
+          <li
+            v-for="classroom in classes"
+            :key="classroom.id"
+            class="class-card"
+          >
+            <div class="class-card-top">
+              <svg
+                class="class-books"
+                width="80"
+                height="60"
+                viewBox="0 0 96 72"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path d="m10 46 52-9 25 12-52 11z" fill="#e8aa05" />
+                <path d="m10 46 25 12v9L10 55z" fill="#facc15" />
+                <path d="m35 58 52-9v9l-52 9z" fill="#d39a00" />
+                <path d="m15 33 50-8 20 10-50 9z" fill="#fff" />
+                <path d="m35 44 50-9v7l-50 9z" fill="#dbeafe" />
+                <path d="m9 23 51-9 27 13-51 10z" fill="#4d8dff" />
+                <path d="m9 23 27 14v10L9 33z" fill="#1d4ed8" />
+                <path d="m36 37 51-10v10L36 47z" fill="#1642c0" />
+                <path d="m62 43 9-2v20l-4-3-5 5z" fill="#facc15" />
+              </svg>
+
+              <span class="joined-badge">
+                <span aria-hidden="true">✓</span>
+                Joined
+              </span>
             </div>
 
-            <button
-              type="button"
-              class="leave-button"
-              :disabled="isBusy"
-              :aria-label="`Leave ${classroom.name}`"
-              @click="confirmLeave(classroom.id)"
-            >
-              Leave class
-            </button>
-          </div>
+            <div class="class-row">
+              <span class="teacher-avatar" aria-hidden="true">
+                {{
+                  (classroom.teacher_name || "Teacher").charAt(0).toUpperCase()
+                }}
+              </span>
 
-          <div
-            v-if="confirmingClassId === classroom.id"
-            class="leave-confirmation"
-          >
-            <p>
-              Leave {{ classroom.name }}? Ei class-er maddhome teacher ar tomar
-              progress dekhte parben na. Tomar quiz ar chat history saved
-              thakbe.
-            </p>
+              <div class="class-info">
+                <strong>{{ classroom.name }}</strong>
+                <small>
+                  Teacher: {{ classroom.teacher_name || "Teacher" }}
+                </small>
+              </div>
+            </div>
 
-            <div class="confirmation-actions">
+            <footer class="class-card-footer">
               <button
                 type="button"
                 class="leave-button"
                 :disabled="isBusy"
-                @click="leaveClass(classroom)"
+                :aria-label="`Leave ${classroom.name}`"
+                @click="confirmLeave(classroom.id)"
               >
-                {{
-                  leavingClassId === classroom.id ? "Leaving..." : "Yes, leave"
-                }}
+                Leave class
               </button>
+            </footer>
 
-              <button
-                type="button"
-                class="cancel-button"
-                :disabled="isBusy"
-                @click="confirmingClassId = null"
-              >
-                Cancel
-              </button>
+            <div
+              v-if="confirmingClassId === classroom.id"
+              class="leave-confirmation"
+            >
+              <p>
+                Leave {{ classroom.name }}? Ei class-er maddhome teacher ar
+                tomar progress dekhte parben na. Tomar quiz ar chat history
+                saved thakbe.
+              </p>
+
+              <div class="confirmation-actions">
+                <button
+                  type="button"
+                  class="leave-button"
+                  :disabled="isBusy"
+                  @click="leaveClass(classroom)"
+                >
+                  {{
+                    leavingClassId === classroom.id
+                      ? "Leaving..."
+                      : "Yes, leave"
+                  }}
+                </button>
+
+                <button
+                  type="button"
+                  class="cancel-button"
+                  :disabled="isBusy"
+                  @click="confirmingClassId = null"
+                >
+                  Cancel
+                </button>
+              </div>
             </div>
-          </div>
-        </li>
-      </ul>
-    </div>
+          </li>
+        </ul>
+      </div>
+    </section>
   </section>
 </template>
 
@@ -530,5 +611,289 @@ button {
 .join-form button:active:not(:disabled),
 .leave-button:active:not(:disabled) {
   transform: scale(0.98);
+}
+.student-classes {
+  display: grid;
+  grid-template-columns: minmax(17rem, 0.9fr) minmax(0, 1.45fr);
+  gap: 1.5rem;
+  align-items: start;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-family: system-ui, sans-serif;
+}
+
+.student-classes *,
+.student-classes *::before,
+.student-classes *::after {
+  box-sizing: border-box;
+}
+
+.join-card {
+  min-width: 0;
+  padding: 1.25rem;
+  border: 1px solid var(--border-color);
+  border-radius: 1.1rem;
+  background: var(--surface-color);
+}
+
+.join-card-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+  margin-bottom: 1.5rem;
+}
+
+.join-card-heading > div {
+  min-width: 0;
+}
+
+.join-card h2 {
+  font-size: 1.35rem;
+}
+
+.join-description {
+  margin: 0.45rem 0 0;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  line-height: 1.6;
+}
+
+.join-icon {
+  display: grid;
+  place-items: center;
+  width: 3.75rem;
+  height: 3.75rem;
+  flex: 0 0 3.75rem;
+  border-radius: 1rem;
+  background: var(--nav-hover);
+  color: var(--accent-color);
+}
+
+.join-icon svg {
+  display: block;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+}
+
+.join-form .form-row {
+  flex-direction: column;
+}
+
+.join-form input {
+  flex: none;
+  min-height: 3.25rem;
+}
+
+.join-form button {
+  width: 100%;
+}
+
+.join-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  margin-top: 1.25rem;
+  padding: 0.85rem;
+  border-radius: 0.8rem;
+  background: var(--nav-hover);
+}
+
+.join-note p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  line-height: 1.6;
+}
+
+.info-icon {
+  display: grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  flex-shrink: 0;
+  border: 2px solid var(--accent-color);
+  border-radius: 50%;
+  color: var(--accent-color);
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.joined-panel {
+  min-width: 0;
+}
+
+.joined-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.joined-heading h2 {
+  font-size: 1.4rem;
+}
+
+.class-count {
+  padding: 0.35rem 0.65rem;
+  border-radius: 99px;
+  background: var(--nav-hover);
+  color: var(--accent-color);
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.joined-panel .class-list {
+  margin-top: 0;
+}
+
+.class-list ul {
+  gap: 1rem;
+}
+
+.class-list .class-card {
+  min-width: 0;
+  padding: 0;
+  border-radius: 1rem;
+  background: var(--surface-color);
+}
+
+.class-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+  border-radius: 1rem 1rem 0 0;
+  background: var(--nav-hover);
+}
+
+.class-books {
+  display: block;
+  width: 80px;
+  height: 60px;
+  flex: 0 0 80px;
+}
+
+.joined-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.7rem;
+  border-radius: 99px;
+  background: #e6f8df;
+  color: #15803d;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.class-card .class-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.25rem;
+}
+
+.teacher-avatar {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  flex: 0 0 3rem;
+  border-radius: 50%;
+  background: var(--nav-hover);
+  color: var(--text-primary);
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.class-card .class-info {
+  min-width: 0;
+  padding-left: 1rem;
+  border-left: 1px solid var(--border-color);
+}
+
+.class-card .class-info strong {
+  font-size: 1.2rem;
+}
+
+.class-card-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin: 0 1.25rem;
+  padding: 0.85rem 0;
+  border-top: 1px solid var(--border-color);
+}
+
+.class-card .leave-confirmation {
+  margin: 0 1.25rem;
+  padding-bottom: 1rem;
+}
+
+.list-state {
+  padding: 1.25rem;
+  border: 1px dashed var(--border-color);
+  border-radius: 1rem;
+  background: var(--surface-color);
+}
+
+.empty-classes {
+  text-align: center;
+}
+
+.empty-class-icon {
+  color: var(--accent-color);
+  font-size: 2rem;
+}
+
+.empty-classes h3 {
+  color: var(--text-primary);
+  font-size: 1.1rem;
+}
+
+@media (min-width: 1100px) {
+  .student-classes {
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+  }
+
+  .join-card {
+    align-self: start;
+    max-height: 100%;
+    overflow-y: auto;
+  }
+
+  .joined-panel {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .joined-heading,
+  .leave-error {
+    flex-shrink: 0;
+  }
+
+  .joined-panel .class-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 0.25rem;
+  }
+}
+
+@media (max-width: 900px) {
+  .student-classes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+:global(.dark-theme) .joined-badge {
+  background: #173b2a;
+  color: #86efac;
 }
 </style>

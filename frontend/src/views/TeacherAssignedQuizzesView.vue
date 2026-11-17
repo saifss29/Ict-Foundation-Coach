@@ -352,17 +352,30 @@ onMounted(() => {
 <template>
   <section class="quiz-page" :aria-busy="Boolean(busy)">
     <header class="page-header">
-      <p class="eyebrow">TEACHER</p>
+      <div class="hero-copy">
+        <p class="eyebrow">TEACHER QUIZZES</p>
+        <h1>Assigned Quizzes</h1>
+        <p class="description">
+          Open an assignment to see class results and review submissions.
+        </p>
+      </div>
 
-      <h1>Assigned Quizzes</h1>
-
-      <p class="description">
-        Open an assignment to see its class report, results and submission
-        reviews below that card.
-      </p>
+      <svg class="hero-art" viewBox="0 0 96 96" fill="none" aria-hidden="true">
+        <rect x="18" y="15" width="62" height="74" rx="14" fill="#1436a4" />
+        <rect x="14" y="10" width="62" height="74" rx="14" fill="#79baff" />
+        <rect x="20" y="17" width="50" height="60" rx="9" fill="#f4f8ff" />
+        <rect x="31" y="5" width="28" height="17" rx="6" fill="#ffd450" />
+        <path
+          d="m28 37 4 4 7-8m-11 21 4 4 7-8M46 37h15M46 54h15"
+          stroke="#1649e8"
+          stroke-width="3.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
 
       <RouterLink class="navigation-link" :to="{ name: 'teacher-quizzes' }">
-        Generate a quiz
+        <span aria-hidden="true">+</span> Generate a quiz
       </RouterLink>
     </header>
 
@@ -392,39 +405,80 @@ onMounted(() => {
         No assignments on this page.
       </p>
 
-      <div class="quiz-list">
+      <div class="quiz-list assignment-list">
         <article
           v-for="assignment in assignedQuizzes"
           :key="assignment.id"
-          class="question-card"
+          class="question-card assignment-card"
+          :class="{ 'is-expanded': expandedAssignmentId === assignment.id }"
         >
-          <h3>{{ assignment.quiz_title }}</h3>
+          <div class="assignment-heading">
+            <span class="assignment-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
+                <rect
+                  x="5"
+                  y="4"
+                  width="14"
+                  height="16"
+                  rx="3"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                />
+                <path
+                  d="m8 10 1.5 1.5L12 9m2 2h2m-8 4h8"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </span>
 
-          <p class="description">
-            {{ assignment.classroom_name }} ·
-            {{ assignment.recipient_count }} students ·
-            {{ assignment.question_count }} questions
+            <div>
+              <h3>{{ assignment.quiz_title }}</h3>
+              <span class="badge">{{ assignment.classroom_name }}</span>
+            </div>
+          </div>
+
+          <p class="description assignment-meta">
+            {{ assignment.recipient_count }}
+            {{ assignment.recipient_count === 1 ? "student" : "students" }}
+            ·
+            {{ assignment.question_count }}
+            {{ assignment.question_count === 1 ? "question" : "questions" }}
           </p>
 
-          <p class="description">
-            Available: {{ formatAssignmentDate(assignment.available_at) }}
-            <br />
-            Deadline: {{ formatAssignmentDate(assignment.deadline_at) }}
-          </p>
+          <div class="assignment-footer">
+            <dl class="assignment-dates">
+              <div>
+                <dt>Available</dt>
+                <dd>{{ formatAssignmentDate(assignment.available_at) }}</dd>
+              </div>
+              <div>
+                <dt>Deadline</dt>
+                <dd>{{ formatAssignmentDate(assignment.deadline_at) }}</dd>
+              </div>
+            </dl>
 
-          <button
-            type="button"
-            :disabled="Boolean(busy)"
-            :aria-expanded="expandedAssignmentId === assignment.id"
-            :aria-controls="`assignment-results-${assignment.id}`"
-            @click="toggleResults(assignment.id)"
-          >
-            {{
-              expandedAssignmentId === assignment.id
-                ? "Close results"
-                : "View results"
-            }}
-          </button>
+            <button
+              class="primary results-button"
+              type="button"
+              :disabled="Boolean(busy)"
+              :aria-expanded="expandedAssignmentId === assignment.id"
+              :aria-controls="`assignment-results-${assignment.id}`"
+              @click="toggleResults(assignment.id)"
+            >
+              {{
+                expandedAssignmentId === assignment.id
+                  ? "Close results"
+                  : "View results"
+              }}
+              <span
+                v-if="expandedAssignmentId !== assignment.id"
+                aria-hidden="true"
+              ></span>
+            </button>
+          </div>
 
           <div
             v-if="expandedAssignmentId === assignment.id"
@@ -1142,6 +1196,304 @@ summary:focus-visible {
   button:hover:not(:disabled),
   button:active:not(:disabled) {
     transform: none;
+  }
+}
+.quiz-page {
+  gap: 1rem;
+}
+
+.page-header {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: clamp(1rem, 3vw, 2rem);
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border-radius: 1.2rem;
+  background: linear-gradient(110deg, #1731b6, #145aeb 56%, #087eca);
+}
+
+.page-header .eyebrow,
+.page-header h1 {
+  color: #ffd450;
+}
+
+.page-header h1 {
+  margin: 0.35rem 0;
+  font-size: clamp(1.85rem, 4vw, 3rem);
+  line-height: 1.12;
+}
+
+.page-header .description {
+  color: #fff;
+  line-height: 1.5;
+}
+
+.hero-art {
+  display: block;
+  width: clamp(4rem, 9vw, 7rem);
+  filter: drop-shadow(0 0.4rem 0.55rem #10297455);
+}
+
+.page-header .navigation-link {
+  padding: 0.65rem 0.9rem;
+  border: 1px solid #ffffffb3;
+  border-radius: 0.7rem;
+  color: #fff;
+  text-decoration: none;
+  transition:
+    transform 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.page-header .navigation-link:focus-visible {
+  outline-color: #fff;
+}
+
+.quiz-page > .panel {
+  padding: clamp(0.9rem, 2vw, 1.4rem);
+}
+
+.assignment-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 0.85rem;
+  margin-top: 0.8rem;
+}
+
+.assignment-list > .assignment-card {
+  gap: 0.7rem;
+  padding: 0.9rem;
+  background: var(--surface-color);
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.assignment-list > .assignment-card.is-expanded {
+  grid-column: 1 / -1;
+  border-color: var(--accent-color);
+}
+
+.assignment-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.assignment-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 2.65rem;
+  height: 2.65rem;
+  border-radius: 0.65rem;
+  background: var(--nav-hover);
+  color: var(--accent-color);
+}
+
+.assignment-heading h3 {
+  font-size: 1.15rem;
+}
+
+.assignment-heading .badge {
+  display: inline-block;
+  margin-top: 0.25rem;
+  padding: 0.2rem 0.45rem;
+  overflow-wrap: anywhere;
+}
+
+.assignment-meta {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.assignment-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--border-color);
+}
+
+.assignment-dates {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+}
+
+.assignment-dates > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.4rem;
+}
+
+.assignment-dates dt {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.assignment-dates dd {
+  margin: 0;
+}
+
+.results-button {
+  padding: 0.55rem 0.8rem;
+}
+
+.quiz-page > .panel > .pagination {
+  justify-content: center;
+  margin-top: 0.85rem;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .assignment-list > .assignment-card:not(.is-expanded):hover {
+    transform: translateY(-2px);
+    border-color: var(--accent-color);
+    box-shadow: 0 0.45rem 1rem rgb(25 57 130 / 12%);
+  }
+
+  .page-header .navigation-link:hover {
+    transform: translateY(-2px);
+    background: rgb(255 255 255 / 16%);
+  }
+}
+
+@media (max-width: 760px) {
+  .page-header,
+  .assignment-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hero-art {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+}
+@media (min-width: 1000px) and (min-height: 700px) {
+  :global(.has-sidebar:has(.quiz-page .assignment-list) .app-content) {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    min-height: 0;
+    box-sizing: border-box;
+  }
+
+  :global(.has-sidebar:has(.quiz-page .assignment-list) .app-topbar) {
+    flex: 0 0 auto;
+  }
+
+  :global(
+    .has-sidebar:has(.quiz-page .assignment-list) .page-transition-wrapper
+  ) {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0;
+    min-height: 0;
+  }
+
+  .quiz-page:has(.assignment-list) {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0;
+    min-height: 0;
+  }
+
+  .quiz-page:has(.assignment-list) > .page-header {
+    flex: 0 0 auto;
+    padding-block: 1rem;
+  }
+
+  .quiz-page:has(.assignment-list) > .panel {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0;
+    min-height: 0;
+  }
+
+  .quiz-page > .panel > .heading-row {
+    flex: 0 0 auto;
+  }
+
+  .quiz-page > .panel > .assignment-list {
+    flex: 1 1 0;
+    min-height: 0;
+    align-content: start;
+    overflow: auto;
+    scrollbar-gutter: stable;
+    padding: 0.35rem 0.45rem 0.65rem 0.25rem;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .assignment-list > .assignment-card:not(.is-expanded):hover {
+    transform: translateY(-3px);
+    border-color: var(--accent-color);
+    box-shadow: 0 6px 16px rgb(25 57 130 / 16%);
+  }
+
+  .assignment-card .results-button {
+    transition:
+      transform 0.2s ease,
+      background-color 0.2s ease,
+      box-shadow 0.2s ease;
+  }
+
+  .assignment-card .results-button:hover:not(:disabled) {
+    transform: translateY(-3px);
+    box-shadow: 0 5px 12px rgb(25 57 130 / 25%);
+  }
+
+  .assignment-card .results-button:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .assignment-card .results-button {
+    transition:
+      background-color 0.2s ease,
+      box-shadow 0.2s ease,
+      transform 0.2s ease;
+  }
+
+  .assignment-card .results-button:hover:not(:disabled) {
+    background-color: #1d3fb8;
+    box-shadow: 0 0.6rem 1rem rgb(30 64 175 / 20%);
+    transform: translateY(-2px);
+  }
+
+  .assignment-card .results-button:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .assignment-list > .assignment-card {
+    transition:
+      transform 0.2s ease,
+      box-shadow 0.2s ease,
+      border-color 0.2s ease;
+  }
+
+  .assignment-list > .assignment-card:not(.is-expanded):hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0.6rem 1rem rgb(30 64 175 / 20%);
+  }
+
+  .assignment-list
+    > .assignment-card:not(.is-expanded):has(
+      .results-button:hover:not(:disabled)
+    ) {
+    transform: none;
+  }
+
+  .assignment-card .results-button:hover:not(:disabled) {
+    transform: translateY(-2px);
   }
 }
 </style>

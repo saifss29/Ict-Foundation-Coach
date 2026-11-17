@@ -158,36 +158,76 @@ onBeforeUnmount(() => {
 
 <template>
   <section class="progress-page">
-    <header class="dashboard-heading">
-      <div>
+    <header class="dashboard-heading progress-banner">
+      <div class="banner-copy">
         <p class="eyebrow">YOUR LEARNING PROGRESS</p>
         <h1>See how far you have come.</h1>
         <p>Quiz practice korle ekhane tomar learning journey update hobe.</p>
       </div>
 
-      <span class="progress-status">↗ Keep learning</span>
+      <svg
+        class="progress-banner-art"
+        width="180"
+        height="130"
+        viewBox="0 0 180 130"
+        fill="none"
+        aria-hidden="true"
+      >
+        <ellipse cx="94" cy="119" rx="76" ry="8" fill="#0641C4" opacity=".3" />
+        <rect x="24" y="86" width="26" height="30" rx="5" fill="#65B9FF" />
+        <rect x="60" y="65" width="26" height="51" rx="5" fill="#48A4FF" />
+        <rect x="96" y="43" width="26" height="73" rx="5" fill="#2A8CFF" />
+        <rect x="132" y="21" width="26" height="95" rx="5" fill="#1662E8" />
+        <path
+          d="M18 79C64 75 111 44 151 12M132 13l23-5-4 24"
+          stroke="#FACC15"
+          stroke-width="7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
     </header>
 
-    <section v-if="summary" class="progress-hero">
-      <div>
-        <p class="hero-label">YOUR CURRENT JOURNEY</p>
-        <h2>
-          {{ summary.completed_topics }} of {{ summary.total_topics }} topics
-          practised
-        </h2>
-        <p>Small regular practice diye ICT fundamentals aro strong hobe.</p>
-      </div>
+    <div v-if="summary" class="progress-summary-strip">
+      <article class="summary-card journey-card">
+        <span class="summary-icon" aria-hidden="true">▱</span>
 
-      <div class="hero-visual" aria-hidden="true">
-        <span class="hero-chart">↗</span>
-        <span class="hero-dot dot-one"></span>
-        <span class="hero-dot dot-two"></span>
-      </div>
-    </section>
+        <div class="journey-copy">
+          <p>Current journey</p>
+          <h2>
+            {{ summary.completed_topics }} of {{ summary.total_topics }}
+            topics practised
+          </h2>
 
-    <section v-if="summary" class="summary-grid">
+          <div class="journey-progress">
+            <div class="progress-track">
+              <span
+                class="progress-fill"
+                :style="{
+                  width: `${
+                    summary.total_topics
+                      ? (summary.completed_topics / summary.total_topics) * 100
+                      : 0
+                  }%`,
+                }"
+              ></span>
+            </div>
+
+            <span class="journey-percentage">
+              {{
+                summary.total_topics
+                  ? Math.round(
+                      (summary.completed_topics / summary.total_topics) * 100,
+                    )
+                  : 0
+              }}%
+            </span>
+          </div>
+        </div>
+      </article>
+
       <article class="summary-card completed-card">
-        <span class="summary-icon">✓</span>
+        <span class="summary-icon" aria-hidden="true">✓</span>
 
         <div>
           <p>Topics practised</p>
@@ -197,7 +237,7 @@ onBeforeUnmount(() => {
       </article>
 
       <article class="summary-card remaining-card">
-        <span class="summary-icon">→</span>
+        <span class="summary-icon" aria-hidden="true">↗</span>
 
         <div>
           <p>Topics remaining</p>
@@ -207,217 +247,235 @@ onBeforeUnmount(() => {
           <small>Choose a topic and start a quiz</small>
         </div>
       </article>
-    </section>
-    <section
-      class="progress-panel weak-topic-panel"
-      :aria-busy="weakReportLoading"
-    >
-      <div class="section-heading">
-        <div>
-          <p class="eyebrow">FOCUSED PRACTICE</p>
-          <h2>Topics that need more practice</h2>
+    </div>
+
+    <div class="progress-columns">
+      <section
+        class="progress-panel weak-topic-panel"
+        :aria-busy="weakReportLoading"
+      >
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">FOCUSED PRACTICE</p>
+            <h2>Topics that need more practice</h2>
+          </div>
         </div>
 
-        <button
-          type="button"
-          class="quiz-button"
-          :disabled="weakReportLoading"
-          @click="loadWeakReport"
-        >
-          {{ weakReportLoading ? "Loading..." : "Refresh report" }}
-        </button>
-      </div>
-
-      <p class="report-description">
-        Latest completed quiz-er score 80%-er niche hole ekhane dekhabe. Eta
-        practice guidance; full topic mastery-er assessment na. Quiz na deoa
-        topic-ke weak bola hoy na.
-      </p>
-
-      <p v-if="weakReportLoading" class="loading-message" role="status">
-        Loading your practice report...
-      </p>
-
-      <p v-else-if="weakReportError" class="error-message" role="alert">
-        {{ weakReportError }}
-      </p>
-
-      <template v-else-if="weakReport">
-        <div class="report-summary">
-          <span> More practice: {{ weakReport.summary.weak_topics }} </span>
-          <span>
-            Latest score 80% or above:
-            {{ weakReport.summary.other_practised_topics }}
-          </span>
-          <span>
-            Not practised: {{ weakReport.summary.not_practised_topics }}
-          </span>
-        </div>
-
-        <p
-          v-if="weakReport.summary.total_topics === 0"
-          class="report-description"
-        >
-          Tomar study level-er ICT topic ekhono available nai.
+        <p class="report-description">
+          Latest completed quiz-er score 80%-er niche hole ekhane dekhabe. Eta
+          practice guidance; full topic mastery-er assessment na. Quiz na deoa
+          topic-ke weak bola hoy na.
         </p>
 
-        <p
-          v-else-if="
-            weakReport.summary.weak_topics === 0 &&
-            weakReport.summary.other_practised_topics === 0
-          "
-          class="report-description"
-        >
-          Quiz submit korle ekhane practice guidance dekhabe. Ekhono kono
-          topic-er result available nai.
+        <p v-if="weakReportLoading" class="loading-message" role="status">
+          Loading your practice report...
         </p>
 
-        <p
-          v-else-if="weakReport.weak_topics.length === 0"
-          class="report-description"
-        >
-          Practised topic-gular latest score 80% ba tar beshi. Regular revision
-          chaliye jao.
+        <p v-else-if="weakReportError" class="error-message" role="alert">
+          {{ weakReportError }}
         </p>
 
-        <div v-else class="progress-list">
-          <article
-            v-for="topic in weakReport.weak_topics"
-            :key="topic.topic_id"
-            class="weak-topic-card"
+        <template v-else-if="weakReport">
+          <div class="report-summary">
+            <span> More practice: {{ weakReport.summary.weak_topics }} </span>
+            <span>
+              80% or above:
+              {{ weakReport.summary.other_practised_topics }}
+            </span>
+            <span>
+              Not practised: {{ weakReport.summary.not_practised_topics }}
+            </span>
+          </div>
+
+          <p
+            v-if="weakReport.summary.total_topics === 0"
+            class="report-description"
           >
-            <div class="topic-title-row">
-              <h3>{{ topic.title }}</h3>
+            Tomar study level-er ICT topic ekhono available nai.
+          </p>
 
-              <span class="status-badge" :class="topic.mastery_status">
-                {{ masteryLabel(topic.mastery_status) }}
-              </span>
-            </div>
+          <p
+            v-else-if="
+              weakReport.summary.weak_topics === 0 &&
+              weakReport.summary.other_practised_topics === 0
+            "
+            class="report-description"
+          >
+            Quiz submit korle ekhane practice guidance dekhabe. Ekhono kono
+            topic-er result available nai.
+          </p>
 
-            <p>
-              Latest score: {{ topic.latest_score }} /
-              {{ topic.total_questions }} · {{ topic.latest_percentage }}%
-            </p>
+          <p
+            v-else-if="weakReport.weak_topics.length === 0"
+            class="report-description"
+          >
+            Practised topic-gular latest score 80% ba tar beshi. Regular
+            revision chaliye jao.
+          </p>
 
-            <p class="trend-text">
-              {{ trendLabel(topic.trend) }}
-              <span v-if="topic.previous_percentage !== null">
-                · Previous: {{ topic.previous_percentage }}%
-              </span>
-            </p>
-
-            <small>{{ topic.attempt_count }} completed quiz attempt(s)</small>
-            <RouterLink
-              v-if="
-                topic.slug === 'number-systems' ||
-                (store.state.auth.currentUser?.academic_level === 'ssc' &&
-                  topic.slug.startsWith('ssc-ict-'))
-              "
-              :to="{
-                name: 'quiz-practice',
-                query: { topic_slug: topic.slug },
-              }"
-              class="quiz-button weak-practice-link"
-            >
-              Practice this topic →
-            </RouterLink>
-            <p v-else class="report-description">
-              Generated quiz practice is not available for this topic yet.
-            </p>
-          </article>
-        </div>
-
-        <details v-if="weakReport.not_practised_topics.length">
-          <summary>
-            Not practised topics ({{ weakReport.not_practised_topics.length }})
-          </summary>
-
-          <ul class="unpractised-list">
-            <li
-              v-for="topic in weakReport.not_practised_topics"
+          <div v-else class="progress-list">
+            <article
+              v-for="topic in weakReport.weak_topics"
               :key="topic.topic_id"
+              class="weak-topic-card"
             >
-              {{ topic.title }}
-            </li>
-          </ul>
-        </details>
-      </template>
-    </section>
+              <div class="topic-title-row">
+                <h3>{{ topic.title }}</h3>
 
-    <p v-if="isLoading" class="loading-message">Progress loading...</p>
+                <span class="status-badge" :class="topic.mastery_status">
+                  {{ masteryLabel(topic.mastery_status) }}
+                </span>
+              </div>
 
-    <p v-else-if="errorMessage" class="error-message">
-      {{ errorMessage }}
-    </p>
-
-    <section v-else class="progress-panel">
-      <div class="section-heading">
-        <div>
-          <p class="eyebrow">TOPIC OVERVIEW</p>
-          <h2>Your learning path</h2>
-        </div>
-
-        <span class="topic-count">{{ topicProgress.length }} topics</span>
-      </div>
-
-      <div class="progress-list">
-        <article
-          v-for="topic in topicProgress"
-          :key="topic.topic_id"
-          class="progress-card"
-          :class="{ practised: topic.attempt_count > 0 }"
-        >
-          <span class="topic-number">
-            {{ topic.topic_id }}
-          </span>
-
-          <div class="topic-info">
-            <div class="topic-title-row">
-              <h3>{{ topic.title }}</h3>
-
-              <span class="status-badge" :class="topic.mastery_status">
-                {{ masteryLabel(topic.mastery_status) }}
-              </span>
-            </div>
-
-            <template v-if="topic.attempt_count > 0">
-              <p>
+              <p class="weak-score">
                 Latest score: {{ topic.latest_score }} /
-                {{ topic.total_questions }} · {{ topic.percentage }}%
+                {{ topic.total_questions }} · {{ topic.latest_percentage }}%
               </p>
 
               <div
                 class="progress-track"
-                :aria-label="`${topic.title} score: ${topic.percentage}%`"
+                :aria-label="`${topic.title} score: ${topic.latest_percentage}%`"
               >
                 <span
                   class="progress-fill"
-                  :style="{ width: `${topic.percentage}%` }"
+                  :style="{ width: `${topic.latest_percentage}%` }"
                 ></span>
               </div>
 
-              <small>{{ topic.attempt_count }} quiz attempt(s)</small>
-            </template>
+              <p class="trend-text">
+                {{ trendLabel(topic.trend) }}
+                <span v-if="topic.previous_percentage !== null">
+                  · Previous: {{ topic.previous_percentage }}%
+                </span>
+              </p>
 
-            <p v-else class="not-started-text">Quiz ekhono start koro nai.</p>
+              <div class="weak-card-footer">
+                <small>
+                  {{ topic.attempt_count }} completed quiz attempt(s)
+                </small>
+
+                <RouterLink
+                  v-if="
+                    topic.slug === 'number-systems' ||
+                    (store.state.auth.currentUser?.academic_level === 'ssc' &&
+                      topic.slug.startsWith('ssc-ict-'))
+                  "
+                  :to="{
+                    name: 'quiz-practice',
+                    query: { topic_slug: topic.slug },
+                  }"
+                  class="quiz-button weak-practice-link"
+                >
+                  Practise →
+                </RouterLink>
+
+                <p v-else class="report-description">
+                  Generated quiz practice is not available for this topic yet.
+                </p>
+              </div>
+            </article>
           </div>
 
-          <RouterLink
-            :to="{
-              name: 'quiz',
-              params: { slug: topic.slug },
-            }"
-            class="quiz-button"
+          <details v-if="weakReport.not_practised_topics.length">
+            <summary>
+              Not practised topics ({{
+                weakReport.not_practised_topics.length
+              }})
+            </summary>
+
+            <ul class="unpractised-list">
+              <li
+                v-for="topic in weakReport.not_practised_topics"
+                :key="topic.topic_id"
+              >
+                {{ topic.title }}
+              </li>
+            </ul>
+          </details>
+        </template>
+      </section>
+
+      <section
+        class="progress-panel learning-path-panel"
+        :aria-busy="isLoading"
+      >
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">TOPIC OVERVIEW</p>
+            <h2>Your learning path</h2>
+          </div>
+
+          <span v-if="!isLoading && !errorMessage" class="topic-count">
+            {{ topicProgress.length }} topics
+          </span>
+        </div>
+
+        <p v-if="isLoading" class="loading-message" role="status">
+          Progress loading...
+        </p>
+
+        <p v-else-if="errorMessage" class="error-message" role="alert">
+          {{ errorMessage }}
+        </p>
+
+        <div v-else class="progress-list">
+          <article
+            v-for="topic in topicProgress"
+            :key="topic.topic_id"
+            class="progress-card"
+            :class="{ practised: topic.attempt_count > 0 }"
           >
-            {{ topic.attempt_count > 0 ? "Try again" : "Start quiz" }}
-            <span>→</span>
-          </RouterLink>
-        </article>
-      </div>
-    </section>
+            <span class="topic-number">
+              {{ topic.topic_id }}
+            </span>
+
+            <div class="topic-info">
+              <div class="topic-title-row">
+                <h3>{{ topic.title }}</h3>
+
+                <span class="status-badge" :class="topic.mastery_status">
+                  {{ masteryLabel(topic.mastery_status) }}
+                </span>
+              </div>
+
+              <template v-if="topic.attempt_count > 0">
+                <p>
+                  Latest score: {{ topic.latest_score }} /
+                  {{ topic.total_questions }} · {{ topic.percentage }}%
+                </p>
+
+                <div
+                  class="progress-track"
+                  :aria-label="`${topic.title} score: ${topic.percentage}%`"
+                >
+                  <span
+                    class="progress-fill"
+                    :style="{ width: `${topic.percentage}%` }"
+                  ></span>
+                </div>
+
+                <small>{{ topic.attempt_count }} quiz attempt(s)</small>
+              </template>
+
+              <p v-else class="not-started-text">Quiz ekhono start koro nai.</p>
+            </div>
+
+            <RouterLink
+              :to="{
+                name: 'quiz',
+                params: { slug: topic.slug },
+              }"
+              class="quiz-button"
+            >
+              {{ topic.attempt_count > 0 ? "Try again" : "Start quiz" }}
+              <span aria-hidden="true">→</span>
+            </RouterLink>
+          </article>
+        </div>
+      </section>
+    </div>
   </section>
 </template>
-
 <style scoped>
 .progress-page {
   display: grid;
@@ -1075,6 +1133,416 @@ button.refresh-report:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   button.refresh-report {
     transition: none;
+  }
+}
+@media (min-width: 1100px) {
+  /* Messages-er moto available screen height use korbe */
+  :global(.has-sidebar:has(.progress-page) .app-content) {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    min-height: 0;
+    box-sizing: border-box;
+  }
+
+  :global(.has-sidebar:has(.progress-page) .app-topbar) {
+    flex-shrink: 0;
+  }
+
+  :global(.has-sidebar:has(.progress-page) .page-transition-wrapper) {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .progress-page {
+    flex: 1;
+    min-height: 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto auto minmax(0, 1fr);
+    gap: 0.85rem;
+  }
+
+  .dashboard-heading {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  .progress-hero {
+    grid-column: 1;
+    grid-row: 2;
+    min-height: 0;
+    padding: 1rem;
+    gap: 1rem;
+  }
+
+  .progress-hero h2 {
+    font-size: 1.5rem;
+  }
+
+  .hero-visual {
+    width: 5rem;
+    height: 5rem;
+  }
+
+  .hero-chart {
+    width: 4rem;
+    height: 4rem;
+    border-radius: 1rem;
+    font-size: 2rem;
+  }
+
+  .summary-grid {
+    grid-column: 2;
+    grid-row: 2;
+    min-width: 0;
+  }
+
+  .summary-card {
+    min-width: 0;
+    padding: 0.85rem;
+  }
+
+  .progress-page > .progress-panel {
+    grid-column: 2;
+    grid-row: 3;
+    min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .progress-page > .weak-topic-panel {
+    grid-column: 1;
+  }
+
+  .progress-page > .loading-message,
+  .progress-page > .error-message {
+    grid-column: 2;
+    grid-row: 3;
+    min-height: 0;
+    overflow-y: auto;
+  }
+}
+/* Updated Progress layout */
+
+.progress-page {
+  width: 100%;
+  max-width: 90rem;
+  margin-inline: auto;
+  gap: 1rem;
+  color: var(--text-primary);
+  font-family: system-ui, sans-serif;
+}
+
+.progress-page,
+.progress-page *,
+.progress-page *::before,
+.progress-page *::after {
+  box-sizing: border-box;
+}
+
+.dashboard-heading.progress-banner {
+  align-items: center;
+  padding: 1.25rem 1.75rem;
+  border: 1px solid #1268ef;
+  border-radius: 1.2rem;
+  background: linear-gradient(110deg, #0646f5, #168cf7);
+}
+
+.banner-copy {
+  min-width: 0;
+}
+
+.progress-banner .eyebrow {
+  color: #facc15;
+}
+
+.progress-banner h1 {
+  margin-top: 0.65rem;
+  color: #facc15;
+  font-size: clamp(1.7rem, 2.8vw, 2.4rem);
+  line-height: 1.2;
+}
+
+.progress-banner .banner-copy > p:last-child {
+  max-width: 48rem;
+  margin-top: 0.75rem;
+  color: #fff;
+  font-size: 0.9rem;
+  line-height: 1.65;
+}
+
+.progress-banner-art {
+  display: block;
+  width: 11.25rem;
+  height: 8.125rem;
+  flex: 0 0 auto;
+}
+
+.progress-summary-strip {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1.6fr)
+    minmax(0, 1fr)
+    minmax(0, 1fr);
+  gap: 1rem;
+  min-width: 0;
+}
+
+.progress-summary-strip .summary-card {
+  min-width: 0;
+  padding: 1rem;
+  align-items: flex-start;
+}
+
+.summary-card > div {
+  min-width: 0;
+}
+
+.journey-copy {
+  flex: 1;
+}
+
+.journey-copy h2 {
+  margin: 0.4rem 0 0;
+  color: var(--text-primary);
+  font-size: 1.2rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.journey-progress {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.85rem;
+}
+
+.journey-progress .progress-track {
+  flex: 1;
+  max-width: none;
+}
+
+.journey-percentage {
+  flex-shrink: 0;
+  color: var(--accent-color);
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.progress-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.progress-columns > .progress-panel {
+  min-width: 0;
+  padding: 1.1rem;
+}
+
+.progress-columns .section-heading {
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.progress-columns .section-heading h2 {
+  font-size: 1.25rem;
+  line-height: 1.35;
+}
+
+.progress-columns .report-description {
+  margin: 0.75rem 0;
+  font-size: 0.82rem;
+  line-height: 1.65;
+}
+
+.progress-columns .report-summary {
+  gap: 0.45rem;
+  margin-top: 0.75rem;
+}
+
+.progress-columns .report-summary span {
+  padding: 0.4rem 0.6rem;
+  border-radius: 99px;
+  font-size: 0.72rem;
+}
+
+.progress-columns .progress-list {
+  gap: 0.75rem;
+  margin-top: 0.85rem;
+  padding: 0.2rem;
+}
+
+.progress-columns .weak-topic-card {
+  padding: 0.9rem;
+  background: var(--surface-color);
+}
+
+.progress-columns .topic-title-row {
+  gap: 0.5rem;
+}
+
+.progress-columns .topic-title-row h3 {
+  font-size: 0.93rem;
+  line-height: 1.45;
+}
+
+.weak-topic-card .weak-score {
+  margin: 0.5rem 0;
+  font-size: 0.82rem;
+}
+
+.weak-topic-card .trend-text {
+  margin: 0.5rem 0;
+  font-size: 0.76rem;
+}
+
+.weak-topic-card .progress-track {
+  max-width: none;
+}
+
+.weak-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-top: 0.6rem;
+}
+
+.weak-card-footer small {
+  font-size: 0.73rem;
+  line-height: 1.5;
+}
+
+.weak-card-footer .weak-practice-link {
+  margin-top: 0;
+}
+
+.progress-columns .progress-card {
+  gap: 0.75rem;
+  padding: 0.85rem;
+}
+
+.progress-columns .topic-number {
+  width: 2rem;
+  height: 2rem;
+  font-size: 0.75rem;
+}
+
+.progress-columns .topic-info p {
+  font-size: 0.8rem;
+}
+
+.progress-columns .topic-info small {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 0.72rem;
+}
+
+.progress-columns .quiz-button {
+  justify-content: center;
+  font-size: 0.76rem;
+  padding: 0.65rem 0.75rem;
+}
+
+.learning-path-panel > .loading-message,
+.learning-path-panel > .error-message {
+  margin-top: 1rem;
+}
+
+/* Desktop: use available height; scroll inside both panels */
+
+@media (min-width: 1100px) {
+  .progress-page {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .progress-page > .progress-banner {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .progress-summary-strip {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .progress-columns {
+    grid-column: 1;
+    grid-row: 3;
+    min-height: 0;
+  }
+
+  .progress-columns > .progress-panel {
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  :global(.has-sidebar:has(.progress-page) .app-topbar) {
+    position: relative;
+    margin-bottom: 0.65rem;
+  }
+}
+
+@media (min-width: 1100px) and (max-height: 780px) {
+  .dashboard-heading.progress-banner {
+    padding: 0.85rem 1.25rem;
+  }
+
+  .progress-banner-art {
+    width: 8rem;
+    height: 6rem;
+  }
+
+  .progress-summary-strip .summary-card {
+    padding: 0.75rem;
+  }
+
+  .progress-summary-strip .summary-card strong {
+    font-size: 1.5rem;
+  }
+}
+
+@media (max-width: 1099px) {
+  .progress-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .progress-summary-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .journey-card {
+    grid-column: 1 / -1;
+  }
+
+  .dashboard-heading.progress-banner {
+    flex-direction: row;
+    align-items: center;
+    padding: 1.25rem;
+  }
+
+  .progress-banner-art {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .progress-summary-strip {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .progress-columns > .progress-panel {
+    padding: 0.9rem;
   }
 }
 </style>

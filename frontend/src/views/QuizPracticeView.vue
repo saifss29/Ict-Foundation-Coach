@@ -296,18 +296,66 @@ onMounted(async () => {
 
 <template>
   <section class="practice-page">
-    <header class="page-header">
-      <p class="eyebrow">
-        QUIZ PRACTICE
-        <template v-if="studyLevelLabel"> · {{ studyLevelLabel }} </template>
-      </p>
+    <header class="page-header practice-hero">
+      <div class="hero-copy">
+        <p class="eyebrow">
+          QUIZ PRACTICE
+          <template v-if="studyLevelLabel"> · {{ studyLevelLabel }} </template>
+        </p>
 
-      <h1>Choose a topic to practise</h1>
+        <h1>Choose a topic to practise</h1>
 
-      <p class="intro">
-        ICT topic search kore select koro. Tarpor 5ta question answer diye tomar
-        understanding check koro.
-      </p>
+        <p class="intro">
+          Find an ICT topic, answer questions, and check your understanding.
+        </p>
+      </div>
+
+      <svg
+        class="practice-hero-art"
+        width="180"
+        height="140"
+        viewBox="0 0 180 140"
+        fill="none"
+        aria-hidden="true"
+      >
+        <ellipse cx="92" cy="130" rx="70" ry="7" fill="#0641C4" opacity=".25" />
+
+        <g transform="rotate(8 75 70)">
+          <rect x="31" y="15" width="90" height="108" rx="10" fill="#AECFFF" />
+          <rect x="26" y="10" width="90" height="108" rx="10" fill="#FFFFFF" />
+          <rect x="42" y="25" width="57" height="8" rx="4" fill="#2450DB" />
+
+          <rect x="42" y="45" width="13" height="13" rx="3" fill="#FFF0B8" />
+          <path
+            d="m45 51 3 3 5-7"
+            stroke="#B58100"
+            stroke-width="2.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+
+          <rect x="64" y="49" width="35" height="5" rx="2.5" fill="#9BB7F4" />
+          <rect x="42" y="69" width="13" height="13" rx="3" fill="#E5EDFF" />
+          <rect x="64" y="73" width="35" height="5" rx="2.5" fill="#9BB7F4" />
+          <rect x="42" y="93" width="13" height="13" rx="3" fill="#E5EDFF" />
+          <rect x="64" y="97" width="35" height="5" rx="2.5" fill="#9BB7F4" />
+        </g>
+
+        <path d="m121 94 25-61 12 5-25 61-12 10V94Z" fill="#FACC15" />
+        <path d="m146 33 4-10a6.5 6.5 0 0 1 12 5l-4 10-12-5Z" fill="#9BB7FF" />
+        <path d="m121 109 1-15 11 5-12 10Z" fill="#172554" />
+
+        <circle cx="135" cy="111" r="23" fill="#E8AB08" />
+        <circle cx="135" cy="108" r="23" fill="#FACC15" />
+
+        <path
+          d="m125 108 7 7 14-15"
+          stroke="#FFFFFF"
+          stroke-width="5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
     </header>
 
     <div class="practice-layout">
@@ -319,17 +367,33 @@ onMounted(async () => {
         <h2 id="topics-heading">Find a topic</h2>
 
         <form class="search-form" @submit.prevent="searchTopics()">
-          <label for="practice-search"> Search by topic name </label>
+          <label for="practice-search">Search by topic name</label>
 
           <div class="search-row">
-            <input
-              id="practice-search"
-              v-model="searchText"
-              type="search"
-              maxlength="100"
-              placeholder="Example: Save or binary"
-              :disabled="isLoading || isGenerating"
-            />
+            <div class="search-input-wrap">
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <circle cx="10.5" cy="10.5" r="6.5" />
+                <path d="m16 16 5 5" />
+              </svg>
+
+              <input
+                id="practice-search"
+                v-model="searchText"
+                type="search"
+                maxlength="100"
+                placeholder="Example: Save or binary"
+                :disabled="isLoading || isGenerating"
+              />
+            </div>
 
             <button
               type="submit"
@@ -355,20 +419,39 @@ onMounted(async () => {
             :key="topic.id"
             type="button"
             class="topic-button"
-            :class="{
-              selected: selectedTopic?.id === topic.id,
-            }"
+            :class="{ selected: selectedTopic?.id === topic.id }"
             :aria-pressed="selectedTopic?.id === topic.id"
             :disabled="isGenerating || !isTopicAvailable(topic)"
             @click="selectTopic(topic)"
           >
-            <span>{{ topic.title }}</span>
+            <span class="topic-book-icon" aria-hidden="true">
+              <svg
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.7"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path
+                  d="M12 5v16M12 5C9 2 5 2 2 4v15c3-2 7-2 10 2m0-16c3-3 7-3 10-1v15c-3-2-7-2-10 2"
+                />
+              </svg>
+            </span>
 
-            <small v-if="!isTopicAvailable(topic)">
-              Quiz not available yet
-            </small>
+            <span class="topic-copy">
+              <span class="topic-title">{{ topic.title }}</span>
 
-            <small v-else-if="selectedTopic?.id === topic.id"> Selected </small>
+              <small v-if="!isTopicAvailable(topic)">
+                Quiz not available yet
+              </small>
+
+              <small v-else-if="selectedTopic?.id === topic.id">
+                ✓ Selected
+              </small>
+            </span>
           </button>
         </div>
 
@@ -379,7 +462,7 @@ onMounted(async () => {
           :disabled="isLoading || isGenerating"
           @click="searchTopics(true)"
         >
-          Load more topics
+          {{ isLoading ? "Loading..." : "Load more topics" }}
         </button>
       </section>
 
@@ -392,15 +475,33 @@ onMounted(async () => {
         <h2 id="quiz-settings-heading">Quiz settings</h2>
 
         <div class="selected-topic">
-          <span>Selected topic</span>
+          <span class="selection-icon" aria-hidden="true">
+            <svg
+              width="32"
+              height="32"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <circle cx="11" cy="13" r="8" />
+              <circle cx="11" cy="13" r="4" />
+              <path d="m11 13 9-9m-4 0h4v4" />
+            </svg>
+          </span>
 
-          <strong>
-            {{
-              selectedTopic
-                ? selectedTopic.title
-                : "Choose a topic from the list"
-            }}
-          </strong>
+          <div class="selection-copy">
+            <span>Selected topic</span>
+            <strong>
+              {{
+                selectedTopic
+                  ? selectedTopic.title
+                  : "Choose a topic from the list"
+              }}
+            </strong>
+          </div>
         </div>
 
         <div class="settings">
@@ -423,7 +524,6 @@ onMounted(async () => {
             :disabled="isGenerating"
           >
             <option value="personal_growth">Personal Growth</option>
-
             <option value="exam_preparation">Exam Preparation</option>
           </select>
         </div>
@@ -439,21 +539,21 @@ onMounted(async () => {
           @click="generateQuiz"
         >
           {{ isGenerating ? "Generating quiz..." : "Generate quiz" }}
+          <span aria-hidden="true"></span>
         </button>
 
         <p v-if="isGenerating" class="status-message" role="status">
-          Quiz ready hote kichu shomoy lagte pare.
+          Your quiz is being prepared. This may take a moment.
         </p>
 
         <p v-else class="practice-note">
-          Quiz selected topic-er upor hobe. Submit korar por score ar
-          explanation dekhte parbe.
+          Your quiz will cover the selected topic. Submit your answers to see
+          your score and explanations.
         </p>
       </section>
     </div>
   </section>
 </template>
-
 <style scoped>
 .practice-page {
   display: grid;
@@ -768,5 +868,378 @@ button:disabled {
 
 .secondary-button.load-more:active:not(:disabled) {
   transform: scale(0.98);
+}
+@media (min-width: 901px) {
+  :global(.has-sidebar:has(.practice-page) .app-content) {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    min-height: 0;
+    box-sizing: border-box;
+  }
+
+  :global(.has-sidebar:has(.practice-page) .app-topbar) {
+    flex-shrink: 0;
+  }
+
+  :global(.has-sidebar:has(.practice-page) .page-transition-wrapper) {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .practice-page {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .page-header {
+    flex-shrink: 0;
+  }
+
+  .practice-layout {
+    flex: 1;
+    min-height: 0;
+    align-items: stretch;
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .topics-panel {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .topics-panel > :not(.topic-list) {
+    flex-shrink: 0;
+  }
+
+  .topic-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    align-content: start;
+    grid-auto-rows: max-content;
+    padding: 0.2rem;
+  }
+
+  .quiz-panel {
+    min-height: 0;
+    overflow-y: auto;
+  }
+}
+/* Updated Quiz Practice layout */
+
+.practice-page {
+  width: 100%;
+  max-width: 90rem;
+  margin-inline: auto;
+  gap: 1rem;
+  color: var(--text-primary);
+  font-family: system-ui, sans-serif;
+}
+
+.practice-page,
+.practice-page *,
+.practice-page *::before,
+.practice-page *::after {
+  box-sizing: border-box;
+}
+
+.practice-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: 1.1rem 1.5rem;
+  border: 1px solid #1268ef;
+  border-radius: 1.2rem;
+  background: linear-gradient(110deg, #0646f5, #168cf7);
+}
+
+.hero-copy {
+  min-width: 0;
+}
+
+.practice-hero .eyebrow,
+.practice-hero h1 {
+  color: #facc15;
+}
+
+.practice-hero h1 {
+  font-size: clamp(1.65rem, 2.8vw, 2.4rem);
+}
+
+.practice-hero .intro {
+  max-width: 48rem;
+  margin-top: 0.75rem;
+  color: #fff;
+  font-size: 0.9rem;
+}
+
+.practice-hero-art {
+  display: block;
+  flex: 0 0 auto;
+  width: 11.25rem;
+  height: 8.75rem;
+}
+
+.practice-layout {
+  gap: 1rem;
+}
+
+.topics-panel,
+.quiz-panel {
+  padding: 1.25rem;
+  border-radius: 1.1rem;
+  box-shadow: 0 0.4rem 1rem rgb(29 78 216 / 5%);
+}
+
+.topics-panel h2,
+.quiz-panel h2 {
+  font-size: 1.3rem;
+  line-height: 1.4;
+}
+
+.search-form {
+  margin-top: 1rem;
+}
+
+.search-row {
+  align-items: stretch;
+}
+
+.search-input-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.search-input-wrap > svg {
+  position: absolute;
+  top: 50%;
+  left: 0.85rem;
+  width: 20px;
+  height: 20px;
+  color: var(--accent-color);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.search-input-wrap input {
+  height: 100%;
+  min-height: 2.9rem;
+  padding-left: 2.65rem;
+  font-size: 0.85rem;
+}
+
+.search-row .secondary-button {
+  border-color: #2450db;
+  background: #2450db;
+  color: #fff;
+  font-size: 0.85rem;
+}
+
+.search-row .secondary-button:hover:not(:disabled) {
+  background: #1d3fb8;
+}
+
+.topic-list {
+  gap: 0.7rem;
+  margin-top: 1rem;
+}
+
+.topic-button {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 4rem;
+  padding: 0.8rem;
+  background: var(--surface-color);
+}
+
+.topic-book-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.75rem;
+  background: var(--nav-hover);
+  color: var(--accent-color);
+}
+
+.topic-book-icon svg {
+  display: block;
+  width: 23px;
+  height: 23px;
+}
+
+.topic-copy {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.topic-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.topic-copy small {
+  font-size: 0.7rem;
+}
+
+.topic-button.selected .topic-book-icon {
+  background: #2450db;
+  color: #fff;
+}
+
+.secondary-button.load-more {
+  align-self: center;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 0.85rem;
+  padding: 0.65rem 1.2rem;
+  border-color: var(--accent-color);
+  background: var(--surface-color);
+  color: var(--accent-color);
+  font-size: 0.82rem;
+}
+
+.secondary-button.load-more:hover:not(:disabled) {
+  border-color: var(--accent-color);
+  background: var(--nav-hover);
+  color: var(--accent-color);
+}
+
+.quiz-panel > .eyebrow {
+  color: #a16207;
+}
+
+.selected-topic {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1.15rem;
+  padding: 1rem;
+  background: var(--nav-hover);
+}
+
+.selected-topic > .selection-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 2.75rem;
+  height: 2.75rem;
+  color: var(--accent-color);
+}
+
+.selection-icon svg {
+  display: block;
+  width: 32px;
+  height: 32px;
+}
+
+.selection-copy {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+  padding-left: 1rem;
+  border-left: 1px solid var(--border-color);
+}
+
+.selection-copy strong {
+  font-size: 0.9rem;
+}
+
+.settings {
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+
+.settings select {
+  padding: 0.7rem 0.85rem;
+  font-size: 0.85rem;
+}
+
+.generate-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  margin-top: 1.15rem;
+  font-size: 0.9rem;
+}
+
+.practice-note,
+.quiz-panel .status-message {
+  font-size: 0.8rem;
+  line-height: 1.7;
+}
+
+@media (min-width: 901px) {
+  :global(.has-sidebar:has(.practice-page) .app-topbar) {
+    position: relative;
+    margin-bottom: 0.75rem;
+  }
+
+  .topics-panel {
+    overflow: hidden;
+  }
+}
+
+@media (min-width: 901px) and (max-height: 780px) {
+  .practice-hero {
+    padding: 0.75rem 1.15rem;
+  }
+
+  .practice-hero-art {
+    width: 7rem;
+    height: 5.5rem;
+  }
+
+  .practice-hero h1 {
+    font-size: 1.75rem;
+  }
+
+  .practice-hero .intro {
+    margin-top: 0.5rem;
+    font-size: 0.8rem;
+  }
+
+  .topics-panel,
+  .quiz-panel {
+    padding: 1rem;
+  }
+
+  .topic-button {
+    min-height: 3.5rem;
+    padding: 0.65rem;
+  }
+}
+
+@media (max-width: 540px) {
+  .practice-hero {
+    padding: 1.15rem;
+  }
+
+  .practice-hero-art {
+    display: none;
+  }
+
+  .topics-panel,
+  .quiz-panel {
+    padding: 1rem;
+  }
+
+  .search-row {
+    flex-direction: column;
+  }
 }
 </style>

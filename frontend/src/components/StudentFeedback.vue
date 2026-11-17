@@ -193,22 +193,7 @@ onMounted(() => loadFeedback());
     :aria-busy="isLoading"
   >
     <header class="panel-heading">
-      <div>
-        <p class="eyebrow">TEACHER SUPPORT</p>
-        <h2 id="student-feedback-heading">Your teacher's feedback</h2>
-        <p class="intro">
-          Teacher-er advice dekho ar shei onujayi practice koro.
-        </p>
-      </div>
-
-      <button
-        type="button"
-        class="secondary-button"
-        :disabled="isLoading"
-        @click="loadFeedback()"
-      >
-        {{ isLoading ? "Loading..." : "Refresh" }}
-      </button>
+      <h2 id="student-feedback-heading">Your feedback</h2>
     </header>
 
     <p
@@ -223,6 +208,7 @@ onMounted(() => loadFeedback());
       <p class="error-message" role="alert">
         {{ errorMessage }}
       </p>
+
       <button
         type="button"
         class="secondary-button"
@@ -246,27 +232,41 @@ onMounted(() => loadFeedback());
         :key="item.id"
         class="feedback-card"
       >
-        <div class="feedback-header">
-          <div class="teacher-details">
-            <h3>{{ item.teacher_name }}</h3>
-            <p>{{ item.classroom_name }}</p>
+        <header class="feedback-header">
+          <div class="teacher-identity">
+            <span class="teacher-avatar" aria-hidden="true">
+              {{
+                (item.teacher_name || "Teacher").trim().charAt(0).toUpperCase()
+              }}
+            </span>
+
+            <div class="teacher-details">
+              <h3>{{ item.teacher_name }}</h3>
+              <p>{{ item.classroom_name }}</p>
+            </div>
           </div>
 
           <time :datetime="item.created_at">
             {{ formatDate(item.created_at) }}
           </time>
+        </header>
+
+        <div class="feedback-body">
+          <span class="feedback-type">
+            {{
+              item.attempt_id == null
+                ? "General learning feedback"
+                : `Quiz attempt #${item.attempt_id}`
+            }}
+          </span>
+
+          <div class="feedback-message-box">
+            <span class="quote-icon" aria-hidden="true">“</span>
+            <p class="feedback-content">{{ item.message }}</p>
+          </div>
         </div>
 
-        <span class="feedback-type">
-          {{
-            item.attempt_id == null
-              ? "General learning feedback"
-              : `Quiz attempt #${item.attempt_id}`
-          }}
-        </span>
-
-        <p class="feedback-content">{{ item.message }}</p>
-        <div class="feedback-actions">
+        <footer class="feedback-actions">
           <button
             type="button"
             class="secondary-button"
@@ -277,6 +277,7 @@ onMounted(() => loadFeedback());
             {{
               openingFeedbackId === item.id ? "Opening..." : "Message teacher"
             }}
+            <span aria-hidden="true"></span>
           </button>
 
           <p
@@ -286,7 +287,7 @@ onMounted(() => loadFeedback());
           >
             {{ chatError }}
           </p>
-        </div>
+        </footer>
       </article>
     </div>
 
@@ -494,5 +495,229 @@ time {
   display: grid;
   gap: 0.75rem;
   margin-top: 1rem;
+}
+/* Updated feedback layout */
+
+.student-feedback {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-family: system-ui, sans-serif;
+}
+
+.student-feedback,
+.student-feedback *,
+.student-feedback *::before,
+.student-feedback *::after {
+  box-sizing: border-box;
+}
+
+.panel-heading {
+  margin-bottom: 0.85rem;
+}
+
+.panel-heading h2 {
+  font-size: 1.35rem;
+  line-height: 1.4;
+}
+
+.feedback-list {
+  gap: 1rem;
+  margin-top: 0;
+  padding: 0.25rem;
+  align-content: start;
+}
+
+.feedback-card {
+  padding: 0;
+  border-radius: 1.1rem;
+  background: var(--surface-color);
+  box-shadow: 0 0.4rem 1rem rgb(29 78 216 / 5%);
+}
+
+.feedback-header {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--border-color);
+  border-radius: 1.1rem 1.1rem 0 0;
+  background: var(--nav-hover);
+}
+
+.teacher-identity {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.teacher-avatar {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.85rem;
+  background: linear-gradient(145deg, #168cf7, #0646f5);
+  color: #fff;
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.teacher-details h3 {
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.teacher-details p {
+  margin-top: 0.25rem;
+}
+
+.feedback-header time {
+  font-size: 0.8rem;
+}
+
+.feedback-body {
+  min-width: 0;
+  padding: 1rem 1.25rem 0;
+}
+
+.feedback-type {
+  margin-top: 0;
+  font-size: 0.75rem;
+}
+
+.feedback-message-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-top: 0.85rem;
+  padding: 1rem;
+  border: 1px solid var(--border-color);
+  border-radius: 0.9rem;
+  background: var(--nav-hover);
+}
+
+.quote-icon {
+  flex: 0 0 auto;
+  color: var(--accent-color);
+  font-size: 3rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.feedback-message-box .feedback-content {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding-left: 1rem;
+  border-left: 2px solid var(--border-color);
+  color: var(--text-primary);
+  font-size: 1rem;
+  line-height: 1.8;
+}
+
+.feedback-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0;
+  padding: 1rem 1.25rem 1.25rem;
+}
+
+.feedback-actions .secondary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  background: var(--accent-color);
+  color: #fff;
+  font-size: 0.85rem;
+}
+
+.feedback-actions .secondary-button:hover:not(:disabled) {
+  background: var(--accent-hover, #1d3fb8);
+}
+
+.feedback-actions .error-message {
+  flex-basis: 100%;
+  text-align: right;
+}
+
+.load-more {
+  display: block;
+  margin: 0.85rem auto 0;
+}
+
+.status-message,
+.error-state {
+  padding: 1rem;
+  border: 1px solid var(--border-color);
+  border-radius: 0.85rem;
+  background: var(--surface-color);
+}
+
+.status-message {
+  margin-top: 0;
+}
+
+.error-state {
+  margin-top: 0;
+  margin-bottom: 0.85rem;
+}
+
+/* Desktop: long feedback lists scroll inside the page */
+
+@media (min-width: 1100px) {
+  .student-feedback {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .student-feedback > :not(.feedback-list) {
+    flex-shrink: 0;
+  }
+
+  .feedback-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
+}
+
+@media (max-width: 540px) {
+  .student-feedback {
+    padding: 0;
+  }
+
+  .feedback-header {
+    align-items: flex-start;
+    padding: 0.85rem;
+  }
+
+  .feedback-body {
+    padding: 0.85rem 0.85rem 0;
+  }
+
+  .feedback-message-box {
+    gap: 0.65rem;
+    padding: 0.85rem;
+  }
+
+  .feedback-message-box .feedback-content {
+    padding-left: 0.65rem;
+    font-size: 0.9rem;
+  }
+
+  .feedback-actions {
+    padding: 0.85rem;
+  }
 }
 </style>

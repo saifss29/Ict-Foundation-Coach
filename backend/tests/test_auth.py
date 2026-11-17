@@ -7,6 +7,17 @@ from extensions import db
 from models.user import User
 
 
+@pytest.mark.parametrize("token", ["not-a-jwt", "a.b.c"])
+def test_invalid_token_returns_unauthorized(client, token):
+    response = client.get(
+        "/api/auth/me",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert response.status_code == 401
+    assert response.get_json()["msg"] == "Invalid authentication token"
+
+
 def register_user(client, academic_level="hsc"):
     return client.post(
         "/api/auth/register",

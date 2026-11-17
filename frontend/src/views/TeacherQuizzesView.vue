@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from "vue";
+import { computed, nextTick, onMounted, ref } from "vue";
 import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
 import { useStore } from "vuex";
 import { confirmAction } from "../services/confirm_dialog";
@@ -33,6 +33,7 @@ function learningModeLabel(mode) {
 const activeQuiz = ref(null);
 const editTitle = ref("");
 const editQuestions = ref([]);
+const draftQuestionIndex = ref(0);
 const originalEdit = ref("");
 
 const page = ref(1);
@@ -221,6 +222,7 @@ async function canLeaveEditor() {
 }
 
 function setActiveQuiz(quiz) {
+  if (activeQuiz.value?.id !== quiz.id) draftQuestionIndex.value = 0;
   activeQuiz.value = quiz;
   editTitle.value = quiz.title;
   editQuestions.value = JSON.parse(JSON.stringify(quiz.questions));
@@ -326,17 +328,28 @@ async function openQuiz(id) {
   });
 }
 
-async function backToGenerate() {
-  if (busy.value) return;
-
-  await router.push({ name: "teacher-quizzes" });
-}
-
 onBeforeRouteLeave(async () => {
   if (!store.getters["auth/isAuthenticated"]) return true;
 
   return await canLeaveEditor();
 });
+
+async function submitDraft(event) {
+  if (busy.value || !isDraft.value) return;
+
+  const invalidField = event.currentTarget.querySelector(":invalid");
+  if (invalidField) {
+    const card = invalidField.closest("[data-draft-question-index]");
+    if (card) {
+      draftQuestionIndex.value = Number(card.dataset.draftQuestionIndex);
+      await nextTick();
+    }
+    invalidField.reportValidity();
+    return;
+  }
+
+  await saveDraft();
+}
 
 async function saveDraft() {
   await runAction("save", async () => {
@@ -623,29 +636,94 @@ onMounted(async () => {
 </script>
 
 <template>
-  <section class="quiz-page" :aria-busy="Boolean(busy)">
-    <header>
-      <p class="eyebrow">TEACHER QUIZZES</p>
-      <h1>
-        {{ isReviewPage ? "Review and assign quiz" : "Generate quizzes" }}
-      </h1>
+  <section
+    class="quiz-page"
+    :class="{
+      'quiz-generator-page': !isReviewPage,
+      'quiz-review-page': isReviewPage,
+      'published-review-page':
+        isReviewPage && activeQuiz?.status === 'published',
+    }"
+    :aria-busy="Boolean(busy)"
+  >
+    <header :class="isReviewPage ? 'review-hero' : 'generator-hero'">
+      <div>
+        <p class="eyebrow">TEACHER QUIZZES</p>
+        <h1>
+          {{ isReviewPage ? "Review and assign quiz" : "Generate quizzes" }}
+        </h1>
 
-      <p class="description">
-        {{
-          isReviewPage
-            ? "Questions check koro, draft edit/save koro, tarpor publish ar assign koro."
-            : "Topic select kore draft generate koro. Review alada page-e khulbe."
-        }}
-      </p>
+        <p class="description">
+          {{
+            isReviewPage
+              ? "Questions check koro, draft edit/save koro, tarpor publish ar assign koro."
+              : "Choose a topic, generate a draft, and review it before publishing."
+          }}
+        </p>
+      </div>
 
-      <button
-        v-if="isReviewPage"
-        type="button"
-        :disabled="Boolean(busy)"
-        @click="backToGenerate"
+      <svg
+        class="generator-art"
+        width="220"
+        height="168"
+        viewBox="0 0 220 168"
+        fill="none"
+        aria-hidden="true"
       >
-        Back to Generate quizzes
-      </button>
+        <ellipse
+          cx="111"
+          cy="149"
+          rx="79"
+          ry="10"
+          fill="#06349b"
+          opacity=".35"
+        />
+        <path
+          d="M30 30c2-11 4-13 13-15-9-2-11-4-13-14-2 10-4 12-13 14 9 2 11 4 13 15Z"
+          fill="#ffdb55"
+        />
+        <g transform="rotate(10 108 84)">
+          <rect x="50" y="23" width="111" height="128" rx="18" fill="#103ca5" />
+          <rect
+            x="49"
+            y="18"
+            width="111"
+            height="128"
+            rx="18"
+            fill="#488af7"
+            stroke="#86bcff"
+            stroke-width="2"
+          />
+          <rect x="59" y="29" width="91" height="106" rx="12" fill="#f5f7ff" />
+          <path d="M84 18h10a11 11 0 0 1 22 0h10v17H84z" fill="#ffc82e" />
+          <circle cx="105" cy="16" r="4" fill="#205bd5" />
+          <rect x="68" y="46" width="19" height="19" rx="5" fill="#1661e4" />
+          <rect x="68" y="74" width="19" height="19" rx="5" fill="#1661e4" />
+          <rect x="68" y="102" width="19" height="19" rx="5" fill="#1661e4" />
+          <path
+            d="m72 55 4 4 7-8m-11 32 4 4 7-8m-11 32 4 4 7-8"
+            stroke="#ffdb55"
+            stroke-width="3"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+          <path
+            d="M95 51h40m-40 9h25m-25 19h40m-40 9h25m-25 19h40m-40 9h25"
+            stroke="#a3b4e4"
+            stroke-width="4"
+            stroke-linecap="round"
+          />
+        </g>
+        <g transform="rotate(32 175 84)">
+          <path d="M165 44h20v81l-10 17-10-17V44Z" fill="#ffd34e" />
+          <path d="M180 45h5v80l-10 17 5-17V45Z" fill="#eaa42c" />
+          <path d="M165 122h20l-10 20-10-20Z" fill="#ffe8b9" />
+          <path d="m171 134 4 8 4-8h-8Z" fill="#18346b" />
+          <path d="M165 42a10 10 0 1 1 20 0v8h-20v-8Z" fill="#fb819b" />
+          <path d="M165 49h20v6h-20z" fill="#f4f6ff" />
+        </g>
+      </svg>
+
       <div v-if="!isReviewPage" class="quiz-header-actions">
         <RouterLink
           :to="{ name: 'teacher-assigned-quizzes' }"
@@ -689,437 +767,365 @@ onMounted(async () => {
     </button>
 
     <template v-if="ready">
-      <section v-if="!isReviewPage" class="panel">
-        <h2>Generate a draft</h2>
-
-        <p class="description">
-          Select a subject and level to see available quiz topics.
-        </p>
-
-        <p
-          v-if="supportedTopics.length === 0"
-          class="description"
-          role="status"
+      <div v-if="!isReviewPage" class="generator-workspace">
+        <section
+          class="panel generator-draft"
+          aria-labelledby="generate-draft-heading"
         >
-          Quiz generation is not available for this subject and level yet.
-        </p>
+          <div class="generator-panel-heading">
+            <span class="generator-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path d="m13 2-8 12h6l-1 8 9-12h-6l1-8Z" />
+              </svg>
+            </span>
+            <h2 id="generate-draft-heading">Generate a draft</h2>
+          </div>
 
-        <form @submit.prevent="generateQuiz">
-          <fieldset :disabled="Boolean(busy)" class="form-grid">
-            <label>
-              Subject
-              <select
-                v-model="selectedSubject"
-                @change="selectFirstSupportedTopic"
-              >
-                <option
-                  v-for="subject in subjectOptions"
-                  :key="subject.value"
-                  :value="subject.value"
-                >
-                  {{ subject.label }}
-                </option>
-              </select>
-            </label>
+          <p class="description">
+            Select a subject and level to see available quiz topics.
+          </p>
 
-            <label>
-              Academic level
-              <select
-                v-model="selectedAcademicLevel"
-                @change="selectFirstSupportedTopic"
-              >
-                <option
-                  v-for="level in academicLevelOptions"
-                  :key="level.value"
-                  :value="level.value"
-                >
-                  {{ level.label }}
-                </option>
-              </select>
-            </label>
-
-            <label class="wide">
-              Quiz title
-              <input
-                v-model="title"
-                required
-                minlength="3"
-                maxlength="150"
-                placeholder="ICT Practice Quiz"
-              />
-            </label>
-
-            <label>
-              Topic
-              <select v-model="selectedTopicId" required>
-                <option disabled value="">Select a topic</option>
-
-                <option
-                  v-for="topic in supportedTopics"
-                  :key="topic.id"
-                  :value="topic.id"
-                >
-                  {{ topic.title }}
-                </option>
-              </select>
-            </label>
-
-            <label>
-              Questions
-              <input
-                v-model.number="questionCount"
-                type="number"
-                min="1"
-                max="20"
-                step="1"
-                required
-              />
-            </label>
-
-            <label>
-              Language
-              <select v-model="language">
-                <option value="banglish">Banglish</option>
-                <option value="english">English</option>
-              </select>
-            </label>
-
-            <label>
-              Learning mode
-              <select v-model="selectedLearningMode">
-                <option value="personal_growth">Personal growth</option>
-                <option value="exam_preparation">Exam preparation</option>
-              </select>
-            </label>
-
-            <p class="description wide">
-              Supports selected SSC ICT lessons and HSC Number Systems. Review
-              every generated question before publishing. Full board-format
-              practice is not available yet.
-            </p>
-
-            <button
-              class="primary wide"
-              type="submit"
-              :disabled="supportedTopics.length === 0"
-            >
-              {{ busy === "generate" ? "Generating..." : "Generate quiz" }}
-            </button>
-          </fieldset>
-        </form>
-      </section>
-
-      <section v-if="!isReviewPage" class="panel">
-        <div class="heading-row">
-          <h2>Your quizzes</h2>
-
-          <button
-            type="button"
-            :disabled="Boolean(busy)"
-            @click="changePage(page)"
+          <p
+            v-if="supportedTopics.length === 0"
+            class="description"
+            role="status"
           >
-            Refresh
-          </button>
-        </div>
+            Quiz generation is not available for this subject and level yet.
+          </p>
 
-        <p v-if="quizzes.length === 0" class="description">
-          No quizzes on this page.
-        </p>
-
-        <div class="quiz-list">
-          <article v-for="quiz in quizzes" :key="quiz.id" class="quiz-list-row">
-            <button
-              type="button"
-              class="quiz-item"
-              :class="{ selected: activeQuiz?.id === quiz.id }"
-              :disabled="Boolean(busy)"
-              @click="openQuiz(quiz.id)"
-            >
-              <strong>{{ quiz.title }}</strong>
-              <span>
-                {{ quiz.question_count }} questions ·
-                {{ quiz.response_language }} · {{ quiz.status }} ·
-                {{ learningModeLabel(quiz.learning_mode) }}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              class="remove-quiz"
-              :disabled="Boolean(busy)"
-              :aria-label="`Remove ${quiz.title} from Your quizzes`"
-              @click="removeQuiz(quiz)"
-            >
-              Remove
-            </button>
-          </article>
-        </div>
-
-        <div class="heading-row pagination">
-          <button
-            type="button"
-            :disabled="Boolean(busy) || page <= 1"
-            @click="changePage(page - 1)"
-          >
-            Previous
-          </button>
-
-          <span>Page {{ page }}</span>
-
-          <button
-            type="button"
-            :disabled="Boolean(busy) || !hasMore"
-            @click="changePage(page + 1)"
-          >
-            Next
-          </button>
-        </div>
-      </section>
-
-      <section v-if="isReviewPage && activeQuiz" class="panel">
-        <div class="heading-row">
-          <h2>{{ isDraft ? "Review draft" : "Published quiz" }}</h2>
-          <span class="badge">{{ activeQuiz.status }}</span>
-        </div>
-
-        <p class="description">
-          Saved learning mode: {{ learningModeLabel(activeQuiz.learning_mode) }}
-        </p>
-
-        <p class="description">
-          {{
-            isDraft
-              ? "Correct answers ar explanations carefully check koro."
-              : "This published quiz is read-only."
-          }}
-        </p>
-
-        <form @submit.prevent="saveDraft">
-          <fieldset :disabled="Boolean(busy) || !isDraft" class="editor">
-            <label>
-              Quiz title
-              <input
-                v-model="editTitle"
-                required
-                minlength="3"
-                maxlength="150"
-              />
-            </label>
-
-            <article
-              v-for="question in editQuestions"
-              :key="question.id"
-              class="question-card"
-            >
-              <h3>Question {{ question.id }}</h3>
-
+          <form @submit.prevent="generateQuiz">
+            <fieldset :disabled="Boolean(busy)" class="form-grid">
               <label>
-                Question text
-                <textarea
-                  v-model="question.question_text"
-                  required
-                  maxlength="1000"
-                  rows="3"
-                ></textarea>
-              </label>
-
-              <div class="options-grid">
-                <label v-for="option in ['a', 'b', 'c', 'd']" :key="option">
-                  Option {{ option.toUpperCase() }}
-                  <input
-                    v-model="question[`option_${option}`]"
-                    required
-                    maxlength="255"
-                  />
-                </label>
-              </div>
-
-              <label>
-                Correct answer
-                <select v-model="question.correct_option">
-                  <option v-for="option in ['A', 'B', 'C', 'D']" :key="option">
-                    {{ option }}
+                Subject
+                <select
+                  v-model="selectedSubject"
+                  @change="selectFirstSupportedTopic"
+                >
+                  <option
+                    v-for="subject in subjectOptions"
+                    :key="subject.value"
+                    :value="subject.value"
+                  >
+                    {{ subject.label }}
                   </option>
                 </select>
               </label>
 
               <label>
-                Explanation
-                <textarea
-                  v-model="question.explanation"
-                  required
-                  maxlength="2000"
-                  rows="3"
-                ></textarea>
+                Academic level
+                <select
+                  v-model="selectedAcademicLevel"
+                  @change="selectFirstSupportedTopic"
+                >
+                  <option
+                    v-for="level in academicLevelOptions"
+                    :key="level.value"
+                    :value="level.value"
+                  >
+                    {{ level.label }}
+                  </option>
+                </select>
               </label>
-            </article>
 
-            <button v-if="isDraft" type="submit" class="primary">
-              {{ busy === "save" ? "Saving..." : "Save draft" }}
+              <label class="wide">
+                Quiz title
+                <input
+                  v-model="title"
+                  required
+                  minlength="3"
+                  maxlength="150"
+                  placeholder="ICT Practice Quiz"
+                />
+              </label>
+
+              <label>
+                Topic
+                <select v-model="selectedTopicId" required>
+                  <option disabled value="">Select a topic</option>
+
+                  <option
+                    v-for="topic in supportedTopics"
+                    :key="topic.id"
+                    :value="topic.id"
+                  >
+                    {{ topic.title }}
+                  </option>
+                </select>
+              </label>
+
+              <label>
+                Questions
+                <input
+                  v-model.number="questionCount"
+                  type="number"
+                  min="1"
+                  max="20"
+                  step="1"
+                  required
+                />
+              </label>
+
+              <label>
+                Language
+                <select v-model="language">
+                  <option value="banglish">Banglish</option>
+                  <option value="english">English</option>
+                </select>
+              </label>
+
+              <label>
+                Learning mode
+                <select v-model="selectedLearningMode">
+                  <option value="personal_growth">Personal growth</option>
+                  <option value="exam_preparation">Exam preparation</option>
+                </select>
+              </label>
+
+              <p class="description wide">
+                Supports selected SSC ICT lessons and HSC Number Systems. Review
+                every generated question before publishing. Full board-format
+                practice is not available yet.
+              </p>
+
+              <button
+                class="primary wide"
+                type="submit"
+                :disabled="supportedTopics.length === 0"
+              >
+                {{ busy === "generate" ? "Generating..." : "Generate draft " }}
+              </button>
+            </fieldset>
+          </form>
+        </section>
+
+        <section
+          class="panel generator-library"
+          aria-labelledby="quiz-list-heading"
+        >
+          <div class="heading-row">
+            <div class="generator-panel-heading">
+              <span class="generator-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  <path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6" />
+                </svg>
+              </span>
+              <h2 id="quiz-list-heading">Quiz</h2>
+            </div>
+
+            <button
+              type="button"
+              :disabled="Boolean(busy)"
+              @click="changePage(page)"
+            >
+              Refresh
             </button>
-          </fieldset>
-        </form>
+          </div>
 
-        <template v-if="isDraft">
-          <p v-if="hasUnsavedChanges" class="description">
-            Save your edits before publishing.
+          <p v-if="quizzes.length === 0" class="description">
+            No quizzes on this page.
           </p>
 
-          <button
-            type="button"
-            class="publish"
-            :disabled="Boolean(busy) || hasUnsavedChanges"
-            @click="publishQuiz"
-          >
-            {{ busy === "publish" ? "Publishing..." : "Publish quiz" }}
-          </button>
-        </template>
-
-        <div
-          v-if="activeQuiz.status === 'published'"
-          class="assignment-section"
-        >
-          <button
-            type="button"
-            class="primary"
-            :disabled="Boolean(busy)"
-            @click="openAssignmentForm"
-          >
-            {{ assignmentSaved ? "Create another assignment" : "Assign quiz" }}
-          </button>
-
-          <section v-if="assignmentOpen" class="question-card">
-            <div class="heading-row">
-              <h3>Assign: {{ activeQuiz.title }}</h3>
+          <div class="quiz-list">
+            <article
+              v-for="quiz in quizzes"
+              :key="quiz.id"
+              class="quiz-list-row"
+            >
+              <button
+                type="button"
+                class="quiz-item"
+                :class="{ selected: activeQuiz?.id === quiz.id }"
+                :disabled="Boolean(busy)"
+                @click="openQuiz(quiz.id)"
+              >
+                <strong>{{ quiz.title }}</strong>
+                <span class="generator-meta">
+                  <span
+                    class="generator-status"
+                    :class="{ 'is-published': quiz.status === 'published' }"
+                  >
+                    {{ quiz.status }}
+                  </span>
+                  <span>{{ quiz.question_count }} questions</span>
+                  <span>{{ quiz.response_language }}</span>
+                  <span>{{ learningModeLabel(quiz.learning_mode) }}</span>
+                </span>
+              </button>
 
               <button
                 type="button"
+                class="remove-quiz"
                 :disabled="Boolean(busy)"
-                @click="assignmentOpen = false"
+                :aria-label="`Remove ${quiz.title} from the quiz list`"
+                @click="removeQuiz(quiz)"
               >
-                Close
+                Remove
               </button>
+            </article>
+          </div>
+
+          <div class="heading-row pagination">
+            <button
+              type="button"
+              :disabled="Boolean(busy) || page <= 1"
+              @click="changePage(page - 1)"
+            >
+              Previous
+            </button>
+
+            <span>Page {{ page }}</span>
+
+            <button
+              type="button"
+              :disabled="Boolean(busy) || !hasMore"
+              @click="changePage(page + 1)"
+            >
+              Next
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <section v-if="isReviewPage && activeQuiz" class="panel review-panel">
+        <section
+          v-if="activeQuiz.status === 'published' && assignmentOpen"
+          class="assignment-workspace"
+        >
+          <div class="assignment-heading">
+            <div>
+              <div class="assignment-heading-title">
+                <h2>Assign quiz</h2>
+                <span class="published-badge">Published</span>
+              </div>
+              <p>{{ activeQuiz.title }}</p>
             </div>
+            <button
+              type="button"
+              :disabled="Boolean(busy)"
+              @click="assignmentOpen = false"
+            >
+              ← Back to review
+            </button>
+          </div>
 
-            <p class="description">
-              Times use your device timezone. Correct answers and explanations
-              become available at the review time once the student review
-              feature is connected.
-            </p>
+          <p v-if="assignmentClasses.length === 0" class="description">
+            Create a class from your teacher dashboard first.
+          </p>
 
-            <p v-if="assignmentClasses.length === 0" class="description">
-              Create a class from your teacher dashboard first.
-            </p>
-
-            <form v-else @submit.prevent="assignQuiz">
-              <fieldset
-                class="form-grid"
-                :disabled="Boolean(busy) || assignmentSaved"
-              >
-                <label class="wide">
-                  Class
-                  <select
-                    v-model="assignmentClassId"
-                    required
-                    @change="loadAssignmentStudents"
-                  >
-                    <option disabled value="">Select a class</option>
-
-                    <option
-                      v-for="classroom in assignmentClasses"
-                      :key="classroom.id"
-                      :value="classroom.id"
-                    >
-                      {{ classroom.name }}
-                    </option>
-                  </select>
-                </label>
-
-                <button
-                  v-if="assignmentClassId && !studentsReady"
-                  type="button"
-                  class="wide"
-                  @click="loadAssignmentStudents"
+          <form v-else @submit.prevent="assignQuiz">
+            <fieldset
+              class="form-grid assignment-grid"
+              :disabled="Boolean(busy) || assignmentSaved"
+            >
+              <label class="assignment-half">
+                Class
+                <select
+                  v-model="assignmentClassId"
+                  required
+                  @change="loadAssignmentStudents"
                 >
-                  Retry loading students
-                </button>
+                  <option disabled value="">Select a class</option>
 
-                <p v-if="studentsReady" class="description wide">
-                  {{ assignmentStudents.length }} enrolled students.
+                  <option
+                    v-for="classroom in assignmentClasses"
+                    :key="classroom.id"
+                    :value="classroom.id"
+                  >
+                    {{ classroom.name }}
+                  </option>
+                </select>
+              </label>
+
+              <button
+                v-if="assignmentClassId && !studentsReady"
+                type="button"
+                class="wide"
+                @click="loadAssignmentStudents"
+              >
+                Retry loading students
+              </button>
+
+              <p
+                v-if="studentsReady"
+                class="description wide assignment-enrolled"
+              >
+                {{ assignmentStudents.length }} enrolled students.
+              </p>
+
+              <label class="assignment-half">
+                Assign to
+                <select v-model="assignmentAudience">
+                  <option value="all">All enrolled students</option>
+                  <option value="selected">Selected students</option>
+                </select>
+              </label>
+
+              <div
+                v-if="assignmentAudience === 'selected' && studentsReady"
+                class="student-picker wide"
+              >
+                <p class="description">
+                  Selected: {{ selectedStudentIds.length }}
                 </p>
 
-                <label class="wide">
-                  Assign to
-                  <select v-model="assignmentAudience">
-                    <option value="all">All enrolled students</option>
-                    <option value="selected">Selected students</option>
-                  </select>
-                </label>
-
-                <div
-                  v-if="assignmentAudience === 'selected' && studentsReady"
-                  class="student-picker wide"
+                <label
+                  v-for="student in assignmentStudents"
+                  :key="student.id"
+                  class="student-choice"
                 >
-                  <p class="description">
-                    Selected: {{ selectedStudentIds.length }}
-                  </p>
-
-                  <label
-                    v-for="student in assignmentStudents"
-                    :key="student.id"
-                    class="student-choice"
-                  >
-                    <input
-                      v-model="selectedStudentIds"
-                      type="checkbox"
-                      :value="student.id"
-                    />
-                    <span>{{ student.name }} — {{ student.email }}</span>
-                  </label>
-                </div>
-
-                <label>
-                  Available from
-                  <input v-model="availableAt" type="datetime-local" required />
-                </label>
-
-                <label>
-                  Deadline
-                  <input v-model="deadlineAt" type="datetime-local" required />
-                </label>
-
-                <label>
-                  Review available from
-                  <input v-model="reviewAt" type="datetime-local" required />
-                </label>
-
-                <label>
-                  Time limit (minutes)
                   <input
-                    v-model.number="timeLimitMinutes"
-                    type="number"
-                    min="1"
-                    max="180"
-                    step="1"
-                    required
+                    v-model="selectedStudentIds"
+                    type="checkbox"
+                    :value="student.id"
                   />
+                  <span>{{ student.name }} — {{ student.email }}</span>
                 </label>
+              </div>
 
-                <label>
-                  Allowed attempts
-                  <input
-                    v-model.number="maxAttempts"
-                    type="number"
-                    min="1"
-                    max="5"
-                    step="1"
-                    required
-                  />
-                </label>
+              <label>
+                Available from
+                <input v-model="availableAt" type="datetime-local" required />
+              </label>
 
+              <label>
+                Deadline
+                <input v-model="deadlineAt" type="datetime-local" required />
+              </label>
+
+              <label>
+                Review available from
+                <input v-model="reviewAt" type="datetime-local" required />
+              </label>
+
+              <label class="assignment-half">
+                Time limit (minutes)
+                <input
+                  v-model.number="timeLimitMinutes"
+                  type="number"
+                  min="1"
+                  max="180"
+                  step="1"
+                  required
+                />
+              </label>
+
+              <label class="assignment-half">
+                Allowed attempts
+                <input
+                  v-model.number="maxAttempts"
+                  type="number"
+                  min="1"
+                  max="5"
+                  step="1"
+                  required
+                />
+              </label>
+
+              <div class="assignment-footer wide">
+                <p class="description">Times use your device timezone.</p>
                 <button
                   type="submit"
-                  class="primary wide"
+                  class="primary"
                   :disabled="!studentsReady || assignmentStudents.length === 0"
                 >
                   {{
@@ -1130,10 +1136,260 @@ onMounted(async () => {
                         : "Assign to students"
                   }}
                 </button>
-              </fieldset>
-            </form>
+              </div>
+            </fieldset>
+          </form>
+        </section>
+
+        <template v-else-if="activeQuiz.status === 'published'">
+          <div class="review-summary">
+            <h2>{{ activeQuiz.title }}</h2>
+            <span class="published-badge">Published</span>
+            <span>{{ learningModeLabel(activeQuiz.learning_mode) }}</span>
+            <span class="review-read-only">Read-only</span>
+            <button
+              type="button"
+              class="primary review-assign"
+              :disabled="Boolean(busy)"
+              @click="openAssignmentForm"
+            >
+              {{
+                assignmentSaved ? "Create another assignment" : "Assign quiz"
+              }}
+            </button>
+          </div>
+
+          <section
+            v-if="editQuestions[draftQuestionIndex]"
+            class="published-question-workspace"
+          >
+            <article
+              v-for="question in editQuestions.slice(
+                draftQuestionIndex,
+                draftQuestionIndex + 1,
+              )"
+              :key="question.id"
+              class="published-question-grid"
+            >
+              <div class="published-question-main">
+                <div class="review-question-heading">
+                  <div>
+                    <p class="eyebrow">Question {{ draftQuestionIndex + 1 }}</p>
+                    <h3>{{ question.question_text }}</h3>
+                  </div>
+                </div>
+
+                <ul class="review-options">
+                  <li
+                    v-for="option in ['a', 'b', 'c', 'd']"
+                    :key="option"
+                    class="review-option"
+                    :class="{
+                      'correct-option':
+                        question.correct_option === option.toUpperCase(),
+                    }"
+                  >
+                    <strong class="review-letter">{{
+                      option.toUpperCase()
+                    }}</strong>
+                    <span>{{ question[`option_${option}`] }}</span>
+                    <strong
+                      v-if="question.correct_option === option.toUpperCase()"
+                      class="correct-label"
+                    >
+                      Correct
+                    </strong>
+                  </li>
+                </ul>
+              </div>
+
+              <aside class="published-answer">
+                <h3>Correct answer</h3>
+                <p v-if="question.correct_option" class="published-answer-key">
+                  <strong>{{ question.correct_option }}</strong>
+                  <span>{{
+                    question[`option_${question.correct_option.toLowerCase()}`]
+                  }}</span>
+                </p>
+                <p v-else>No answer recorded.</p>
+                <h3>Explanation</h3>
+                <p>{{ question.explanation || "No explanation provided." }}</p>
+              </aside>
+            </article>
+
+            <nav
+              class="published-navigation"
+              aria-label="Published quiz questions"
+            >
+              <button
+                type="button"
+                :disabled="draftQuestionIndex === 0"
+                @click="draftQuestionIndex--"
+              >
+                ‹ Previous
+              </button>
+              <button
+                type="button"
+                :disabled="draftQuestionIndex >= editQuestions.length - 1"
+                @click="draftQuestionIndex++"
+              >
+                Next ›
+              </button>
+              <span class="draft-position" aria-live="polite">
+                Question {{ draftQuestionIndex + 1 }} of
+                {{ editQuestions.length }}
+              </span>
+            </nav>
           </section>
-        </div>
+          <p v-else class="description">
+            No questions were returned for this published quiz.
+          </p>
+        </template>
+
+        <template v-else>
+          <form novalidate @submit.prevent="submitDraft">
+            <fieldset
+              :disabled="Boolean(busy) || !isDraft"
+              class="editor draft-editor"
+            >
+              <div class="draft-title-row">
+                <label class="draft-title">
+                  <span>Quiz title</span>
+                  <input
+                    v-model="editTitle"
+                    required
+                    minlength="3"
+                    maxlength="150"
+                  />
+                </label>
+                <div class="draft-meta">
+                  <span class="badge draft-status">{{
+                    isDraft ? "Draft" : activeQuiz.status
+                  }}</span>
+                  <span class="badge">{{
+                    learningModeLabel(activeQuiz.learning_mode)
+                  }}</span>
+                </div>
+              </div>
+
+              <article
+                v-for="(question, index) in editQuestions"
+                v-show="draftQuestionIndex === index"
+                :key="question.id"
+                :data-draft-question-index="index"
+                class="draft-question"
+              >
+                <div class="draft-question-main">
+                  <label>
+                    Question text
+                    <textarea
+                      v-model="question.question_text"
+                      required
+                      maxlength="1000"
+                      rows="2"
+                    ></textarea>
+                  </label>
+
+                  <div class="options-grid">
+                    <label v-for="option in ['a', 'b', 'c', 'd']" :key="option">
+                      Option {{ option.toUpperCase() }}
+                      <textarea
+                        v-model="question[`option_${option}`]"
+                        :class="{
+                          'draft-correct-option':
+                            question.correct_option === option.toUpperCase(),
+                        }"
+                        rows="3"
+                        required
+                        maxlength="255"
+                      ></textarea>
+                    </label>
+                  </div>
+                </div>
+
+                <div class="draft-answer-row">
+                  <label>
+                    Correct answer
+                    <select v-model="question.correct_option" required>
+                      <option
+                        v-for="option in ['A', 'B', 'C', 'D']"
+                        :key="option"
+                        :value="option"
+                      >
+                        {{ option }}
+                      </option>
+                    </select>
+                  </label>
+
+                  <label>
+                    Explanation
+                    <textarea
+                      v-model="question.explanation"
+                      required
+                      maxlength="2000"
+                      rows="3"
+                    ></textarea>
+                  </label>
+                </div>
+              </article>
+              <p v-if="!editQuestions.length" class="draft-position">
+                No questions in this draft.
+              </p>
+
+              <div class="draft-actions">
+                <button
+                  type="button"
+                  :disabled="draftQuestionIndex === 0"
+                  @click="draftQuestionIndex--"
+                >
+                  ‹ Previous
+                </button>
+                <button
+                  type="button"
+                  :disabled="draftQuestionIndex >= editQuestions.length - 1"
+                  @click="draftQuestionIndex++"
+                >
+                  Next ›
+                </button>
+                <span
+                  v-if="editQuestions.length"
+                  class="draft-position"
+                  aria-live="polite"
+                >
+                  Question {{ draftQuestionIndex + 1 }} of
+                  {{ editQuestions.length }}
+                </span>
+
+                <template v-if="isDraft">
+                  <span
+                    v-if="hasUnsavedChanges"
+                    class="draft-position draft-unsaved"
+                    >Save edits before publishing.</span
+                  >
+                  <button
+                    type="submit"
+                    class="draft-save"
+                    :disabled="!editQuestions.length"
+                  >
+                    {{ busy === "save" ? "Saving..." : "Save draft" }}
+                  </button>
+                  <button
+                    type="button"
+                    class="primary"
+                    :disabled="
+                      Boolean(busy) ||
+                      hasUnsavedChanges ||
+                      !editQuestions.length
+                    "
+                    @click="publishQuiz"
+                  >
+                    {{ busy === "publish" ? "Publishing..." : "Publish quiz" }}
+                  </button>
+                </template>
+              </div>
+            </fieldset>
+          </form>
+        </template>
       </section>
 
       <section v-if="!isReviewPage && selectedResults" class="panel">
@@ -1659,5 +1915,884 @@ summary:focus-visible {
 
 .quiz-page button.remove-quiz:focus-visible {
   outline-color: #dc2626;
+}
+
+.quiz-generator-page {
+  width: 100%;
+  max-width: 100rem;
+  margin-inline: auto;
+  gap: 0.9rem;
+  align-content: start;
+}
+
+.generator-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(7rem, 16%) auto;
+  align-items: center;
+  gap: clamp(0.65rem, 1.6vw, 1.6rem);
+  min-width: 0;
+  padding: clamp(1rem, 2vw, 1.7rem);
+  border: 1px solid #1769ed;
+  border-radius: 1.15rem;
+  background:
+    radial-gradient(
+      ellipse at 75% 110%,
+      rgb(71 221 255 / 46%),
+      transparent 54%
+    ),
+    linear-gradient(112deg, #123ac5, #0968e5 56%, #069dec);
+}
+
+.generator-hero .eyebrow {
+  margin: 0 0 0.45rem;
+  color: #ffda4a;
+}
+
+.generator-hero h1 {
+  color: #fff;
+  font-size: clamp(2rem, 4.4vw, 4.2rem);
+  line-height: 1.05;
+}
+
+.generator-hero .description {
+  margin: 0.55rem 0 0;
+  color: #f2f7ff;
+  line-height: 1.5;
+}
+
+.generator-art {
+  display: block;
+  width: 100%;
+  height: clamp(6.5rem, 16dvh, 10rem);
+}
+
+.generator-hero .quiz-header-actions {
+  justify-content: flex-end;
+  margin: 0;
+}
+
+.quiz-generator-page .generator-hero .assigned-quizzes-link {
+  padding: 0.6rem 0.85rem;
+  border-color: transparent;
+  background: #f7faff;
+  color: #163b9d;
+  font-size: 0.88rem;
+  white-space: nowrap;
+}
+
+.quiz-generator-page .generator-hero .assigned-quizzes-link:hover {
+  background: #e3edff;
+  color: #122d7e;
+}
+
+.generator-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
+  gap: 0.9rem;
+  min-width: 0;
+  min-height: 0;
+}
+
+.generator-workspace > .panel {
+  padding: clamp(0.85rem, 1.4vw, 1.4rem);
+  box-shadow: 0 0.18rem 0.7rem rgb(25 65 155 / 7%);
+}
+
+.generator-panel-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.generator-icon {
+  display: grid;
+  width: 2.3rem;
+  height: 2.3rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 0.65rem;
+  background: var(--nav-hover);
+  color: var(--accent-color);
+}
+
+.generator-icon svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.generator-draft > .description {
+  margin: 0.5rem 0 0;
+}
+
+.generator-draft .form-grid {
+  gap: 0.85rem 1rem;
+  margin-top: 0.9rem;
+}
+
+.generator-draft .form-grid label {
+  gap: 0.4rem;
+}
+
+.generator-draft :is(input, select) {
+  min-height: 2.75rem;
+  padding: 0.5rem 0.7rem;
+}
+
+.generator-draft .form-grid .description {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.generator-draft .form-grid .primary {
+  padding-block: 0.65rem;
+}
+
+.generator-library {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.generator-library .heading-row {
+  gap: 0.4rem;
+}
+
+.quiz-generator-page .generator-library button {
+  padding: 0.4rem 0.55rem;
+  font-size: 0.8rem;
+}
+
+.generator-library .quiz-list {
+  align-content: start;
+  gap: 0.35rem;
+  min-height: 0;
+  margin-top: 0.6rem;
+}
+
+.generator-library .quiz-list-row {
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.45rem;
+  border: 1px solid var(--border-color);
+  border-radius: 0.65rem;
+  background: var(--page-background);
+}
+
+.quiz-generator-page .generator-library .quiz-item {
+  gap: 0.1rem;
+  border-color: transparent;
+  padding: 0.15rem;
+  line-height: 1.2;
+  background: transparent;
+  color: var(--accent-color);
+}
+
+.quiz-generator-page .generator-library .quiz-item.selected {
+  border-color: var(--accent-color);
+  background: var(--nav-hover);
+}
+
+.generator-library .quiz-item .generator-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.1rem 0.28rem;
+  color: var(--text-secondary);
+  font-size: 0.66rem;
+  line-height: 1.2;
+}
+
+.generator-library .quiz-item .generator-meta > span {
+  font-size: inherit;
+}
+
+.generator-library .generator-status {
+  display: inline-block;
+  padding: 0.05rem 0.25rem;
+  border-radius: 0.3rem;
+  background: var(--nav-hover);
+  color: var(--accent-color);
+  font-size: inherit;
+  text-transform: capitalize;
+}
+
+.generator-library .generator-status.is-published {
+  background: #d7f3df;
+  color: #166534;
+}
+
+.generator-library .pagination {
+  flex-shrink: 0;
+  margin-top: auto;
+  padding-top: 0.75rem;
+}
+
+.quiz-generator-page .generator-hero,
+.quiz-generator-page .quiz-list-row {
+  transition:
+    transform 0.4s ease-in-out,
+    box-shadow 0.4s ease-in-out;
+}
+
+.quiz-generator-page .generator-hero:hover,
+.quiz-generator-page .quiz-list-row:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 0.55rem 1.15rem rgb(30 64 175 / 13%);
+}
+
+.quiz-generator-page .generator-library .quiz-list-row button {
+  transition:
+    background-color 0.18s ease,
+    box-shadow 0.18s ease,
+    transform 0.18s ease;
+}
+
+.quiz-generator-page
+  .generator-library
+  .quiz-list-row
+  button:hover:not(:disabled) {
+  transform: translateX(3px);
+}
+
+.quiz-generator-page
+  .generator-library
+  .quiz-list-row
+  button:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.quiz-generator-page > :is(.error, .success, .description) {
+  margin: 0;
+}
+
+@media (min-width: 1100px) and (min-height: 680px) {
+  :global(.has-sidebar:has(.quiz-generator-page) .app-content) {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    min-height: 0;
+    padding: 1rem clamp(1rem, 1.7vw, 1.5rem);
+    box-sizing: border-box;
+  }
+
+  :global(.has-sidebar:has(.quiz-generator-page) .app-topbar) {
+    flex-shrink: 0;
+    margin-bottom: 0.65rem;
+  }
+
+  :global(.has-sidebar:has(.quiz-generator-page) .page-transition-wrapper) {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .quiz-generator-page {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .generator-hero {
+    flex-shrink: 0;
+  }
+
+  .generator-workspace {
+    flex: 1 1 auto;
+  }
+
+  .generator-workspace > .panel {
+    min-height: 0;
+  }
+
+  .generator-draft,
+  .generator-library .quiz-list {
+    overflow: auto;
+    overscroll-behavior-y: contain;
+  }
+
+  .generator-library .quiz-list {
+    padding: 0.4rem 0.3rem 0.2rem;
+  }
+}
+
+@media (min-width: 1100px) and (max-height: 850px) {
+  .generator-hero {
+    padding-block: 0.65rem;
+  }
+
+  .generator-art {
+    height: 6.5rem;
+  }
+
+  .generator-draft .form-grid {
+    gap: 0.55rem 0.85rem;
+    margin-top: 0.65rem;
+  }
+
+  .generator-draft :is(input, select) {
+    min-height: 2.35rem;
+    padding-block: 0.38rem;
+  }
+
+  .generator-draft .form-grid .primary {
+    padding-block: 0.5rem;
+  }
+
+  .generator-library .quiz-list {
+    gap: 0.25rem;
+  }
+
+  .generator-library .quiz-list-row {
+    padding-block: 0.16rem;
+  }
+}
+
+@media (max-width: 1000px) {
+  .generator-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .generator-hero {
+    grid-template-columns: minmax(0, 1fr) minmax(6rem, 24%);
+  }
+
+  .generator-hero .quiz-header-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 540px) {
+  .generator-hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .generator-art {
+    display: none;
+  }
+
+  .generator-library .quiz-list-row {
+    flex-direction: row;
+  }
+}
+.generator-hero h1 {
+  color: #ffda4a;
+  font-size: clamp(2rem, 4.4vw, 4.2rem);
+  line-height: 1.05;
+}
+.quiz-review-page {
+  width: 100%;
+  max-width: 100rem;
+  margin-inline: auto;
+  gap: 0.8rem;
+}
+
+.review-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(6rem, 10rem);
+  align-items: center;
+  gap: 1rem;
+  padding: 0.9rem clamp(1rem, 3vw, 2rem);
+  border-radius: 1.15rem;
+  background: linear-gradient(112deg, #1437ad, #0967e6 60%, #0b83dd);
+}
+
+.review-hero .eyebrow,
+.review-hero .description {
+  margin: 0;
+  color: #fff;
+}
+
+.review-hero h1 {
+  margin: 0.2rem 0 0.3rem;
+  color: #ffda4a;
+  font-size: clamp(1.7rem, 3vw, 2.7rem);
+  line-height: 1.12;
+}
+
+.review-hero .generator-art {
+  display: block;
+  width: 100%;
+  height: 6rem;
+}
+
+.review-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+}
+
+.review-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  color: var(--text-secondary);
+}
+
+.review-summary h2 {
+  color: var(--text-primary);
+  font-size: clamp(1.25rem, 2vw, 1.7rem);
+}
+
+.published-badge,
+.correct-label {
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  background: #d8f4e3;
+  color: #14532d;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.review-read-only {
+  margin-inline-start: auto;
+}
+
+.review-questions {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: 0.85rem;
+  background: var(--page-background);
+}
+
+.review-questions > h2 {
+  padding: 0.6rem 0.85rem;
+  background: var(--nav-hover);
+}
+
+.review-question-list {
+  display: grid;
+  align-content: start;
+  gap: 0.65rem;
+  min-height: 0;
+  padding: 0.65rem;
+}
+
+.review-question-list:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: -2px;
+}
+
+.review-question {
+  display: grid;
+  gap: 0.65rem;
+  min-width: 0;
+  padding: 0.85rem;
+  border: 1px solid var(--border-color);
+  border-radius: 0.8rem;
+  background: var(--surface-color);
+  overflow-wrap: anywhere;
+}
+
+.review-question-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.review-question-heading .eyebrow {
+  margin: 0 0 0.2rem;
+  text-transform: uppercase;
+}
+
+.review-question-heading h3 {
+  font-size: 1.1rem;
+  white-space: pre-wrap;
+}
+
+.review-number,
+.review-letter {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  font-weight: 800;
+}
+
+.review-number {
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 0.6rem;
+  background: #2450db;
+  color: #fff;
+}
+
+.review-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.review-option {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.65rem;
+  min-width: 0;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--border-color);
+  border-radius: 0.65rem;
+  background: var(--page-background);
+}
+
+.review-option > span {
+  flex: 1 1 8rem;
+  min-width: 0;
+  white-space: pre-wrap;
+}
+
+.review-letter {
+  width: 1.8rem;
+  height: 1.8rem;
+  border-radius: 50%;
+  background: var(--nav-hover);
+  color: var(--accent-color);
+}
+
+.correct-option {
+  border-color: #34a369;
+  background: color-mix(in srgb, var(--surface-color) 87%, #34a369);
+}
+
+.review-explanation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.6rem;
+  margin: 0;
+  padding: 0.55rem 0.65rem;
+  border-radius: 0.55rem;
+  background: var(--nav-hover);
+  white-space: pre-wrap;
+}
+
+.review-panel > .assignment-section {
+  margin-top: 0;
+}
+
+.review-panel > .assignment-section > button {
+  justify-self: start;
+}
+
+/* Keep natural content height and let the published card fill spare desktop space. */
+.published-review-page .review-panel {
+  min-width: 0;
+}
+.published-review-page .review-summary {
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--border-color);
+}
+.published-review-page .review-read-only {
+  margin-inline-start: 0;
+}
+.review-assign {
+  margin-inline-start: auto;
+}
+
+.published-question-workspace {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.8rem;
+  min-width: 0;
+}
+
+.published-question-grid {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.published-question-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.published-question-main .review-options {
+  flex: 1 1 auto;
+  grid-auto-rows: minmax(min-content, 1fr);
+}
+.published-question-main .review-option {
+  align-content: center;
+}
+
+.published-answer {
+  min-width: 0;
+  padding: 0.85rem;
+  border-radius: 0.8rem;
+  background: var(--nav-hover);
+}
+.published-answer p {
+  margin: 0.4rem 0 0.8rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.published-answer-key {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.6rem;
+  border: 1px solid #34a369;
+  border-radius: 0.55rem;
+}
+.published-answer-key span {
+  min-width: 0;
+}
+
+.published-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border-color);
+}
+.published-navigation button {
+  padding: 0.5rem 0.8rem;
+}
+
+@media (min-width: 1100px) and (min-height: 680px) {
+  :global(.app-content:has(.published-review-page)) {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    min-height: 100dvh;
+    box-sizing: border-box;
+  }
+  :global(.app-content:has(.published-review-page) .app-topbar) {
+    flex: 0 0 auto;
+  }
+  :global(.page-transition-wrapper:has(.published-review-page)) {
+    display: flex;
+    flex: 1 0 auto;
+  }
+  .published-review-page {
+    display: flex;
+    flex-direction: column;
+  }
+  .published-review-page > .review-panel {
+    flex: 1 0 auto;
+  }
+}
+
+@media (max-width: 760px) {
+  .published-question-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .review-assign {
+    margin-inline-start: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .review-hero,
+  .review-options {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .review-hero .generator-art {
+    display: none;
+  }
+
+  .review-read-only {
+    margin-inline-start: 0;
+  }
+}
+
+.draft-editor {
+  margin: 0;
+  gap: 0.9rem;
+}
+
+.draft-title-row,
+.draft-title,
+.draft-meta,
+.draft-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.draft-title {
+  flex: 1;
+}
+.draft-title span {
+  white-space: nowrap;
+}
+.draft-meta {
+  flex-wrap: wrap;
+}
+.draft-meta .draft-status {
+  color: #754b00;
+  background: #ffebb4;
+}
+
+.draft-question {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.draft-question-main,
+.draft-answer-row {
+  display: grid;
+  align-content: start;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.draft-answer-row {
+  border-inline-start: 1px solid var(--border-color);
+  padding-inline-start: 1rem;
+}
+
+.draft-editor label {
+  gap: 0.3rem;
+}
+.draft-editor input,
+.draft-editor select,
+.draft-editor textarea {
+  padding: 0.5rem 0.65rem;
+}
+.draft-question .options-grid {
+  gap: 0.55rem 0.75rem;
+}
+.draft-editor .draft-correct-option {
+  border-color: #16996d;
+  background: color-mix(in srgb, #16a36f 11%, var(--page-background));
+}
+
+.draft-actions {
+  flex-wrap: wrap;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border-color);
+}
+
+.draft-actions button {
+  padding: 0.5rem 0.8rem;
+}
+.draft-position {
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+.draft-save {
+  margin-inline-start: auto;
+}
+
+@media (max-width: 760px) {
+  .draft-title-row {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .draft-question {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .draft-answer-row {
+    border-inline-start: 0;
+    padding-inline-start: 0;
+  }
+  .draft-save {
+    margin-inline-start: 0;
+  }
+}
+
+.assignment-workspace {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.assignment-heading,
+.assignment-heading-title,
+.assignment-footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.assignment-heading,
+.assignment-footer {
+  justify-content: space-between;
+}
+
+.assignment-heading {
+  padding-bottom: 0.65rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.assignment-heading h2 {
+  font-size: 1.4rem;
+}
+.assignment-heading p,
+.assignment-footer p,
+.assignment-enrolled {
+  margin: 0;
+  color: var(--text-secondary);
+}
+.assignment-heading p {
+  margin-top: 0.15rem;
+}
+
+.assignment-workspace form {
+  flex: 1 1 auto;
+}
+.assignment-workspace .assignment-grid {
+  height: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  align-content: start;
+  grid-template-rows: repeat(3, auto) 1fr;
+  gap: 0.65rem 0.85rem;
+}
+
+.assignment-grid > label {
+  grid-column: span 2;
+  gap: 0.3rem;
+}
+.assignment-grid > .assignment-half {
+  grid-column: span 3;
+}
+.assignment-grid > label > :is(input, select) {
+  padding: 0.5rem 0.65rem;
+}
+.assignment-grid > .assignment-enrolled {
+  order: 1;
+}
+.assignment-grid > .student-picker {
+  max-height: 7.5rem;
+}
+.assignment-grid > .assignment-footer {
+  order: 2;
+  align-self: end;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--border-color);
+}
+
+@media (max-width: 760px) {
+  .assignment-workspace .assignment-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .assignment-grid > label,
+  .assignment-grid > .assignment-half {
+    grid-column: 1 / -1;
+  }
 }
 </style>

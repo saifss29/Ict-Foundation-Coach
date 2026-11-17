@@ -80,6 +80,15 @@ const router = createRouter({
       },
     },
     {
+      path: "/teacher/pricing",
+      name: "teacher-pricing",
+      component: () => import("../views/PricingView.vue"),
+      meta: {
+        requiresAuth: true,
+        role: "teacher",
+      },
+    },
+    {
       path: "/teacher/quizzes",
       name: "teacher-quizzes",
       component: () => import("../views/TeacherQuizzesView.vue"),
@@ -224,6 +233,7 @@ const router = createRouter({
         role: "teacher",
       },
     },
+
     {
       path: "/teacher/quizzes/history",
       name: "teacher-quiz-history",
