@@ -38,7 +38,7 @@ async function loadFeedback(append = false) {
 
   try {
     const response = await fetch(
-      `http://127.0.0.1:5000/api/feedback/me?page=${nextPage}`,
+      `/api/feedback/me?page=${nextPage}`,
       {
         headers: {
           Authorization: `Bearer ${accessToken}`,
@@ -109,7 +109,7 @@ async function messageTeacher(item) {
 
   try {
     const response = await fetch(
-      "http://127.0.0.1:5000/api/messages/conversations",
+      "/api/messages/conversations",
       {
         method: "POST",
         headers: {

@@ -27,7 +27,7 @@ const teacherName = computed(() => {
 });
 
 async function requestClasses(options = {}) {
-  const response = await fetch("http://127.0.0.1:5000/api/classes", {
+  const response = await fetch("/api/classes", {
     ...options,
     headers: {
       ...options.headers,
@@ -273,7 +273,7 @@ async function loadSchedule() {
     for (let page = 1; page <= 10000; page += 1) {
       const query = new URLSearchParams({ ...filters, page: String(page) });
       const response = await fetch(
-        `http://127.0.0.1:5000${feed.path}?${query}`,
+        `${feed.path}?${query}`,
         {
           headers: { Authorization: `Bearer ${token}` },
           signal,

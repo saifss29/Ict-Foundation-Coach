@@ -36,7 +36,7 @@ async function loadProgress() {
   }
 
   try {
-    const response = await fetch("http://127.0.0.1:5000/api/progress", {
+    const response = await fetch("/api/progress", {
       headers: {
         Authorization: `Bearer ${accessToken}`,
       },
@@ -106,7 +106,7 @@ async function loadWeakReport() {
 
   try {
     const response = await fetch(
-      "http://127.0.0.1:5000/api/progress/weak-topics",
+      "/api/progress/weak-topics",
       {
         headers: {
           Authorization: `Bearer ${accessToken}`,

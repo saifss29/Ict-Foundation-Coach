@@ -48,7 +48,8 @@ services:
       TOPIC_CACHE_ENABLED: "true"
       TOPIC_CACHE_REDIS_URL: "redis://redis:6379/1"
       RATELIMIT_STORAGE_URI: "redis://redis:6379/0"
-      FRONTEND_URL: "http://localhost:5173"
+      FRONTEND_URL: "${FRONTEND_URL:-http://localhost:5173}"
+      TRUSTED_PROXY_HOPS: "${TRUSTED_PROXY_HOPS:-1}"
     ports:
       - "127.0.0.1:5000:5000"
     depends_on:
@@ -77,7 +78,7 @@ services:
       - ./backend/.env
     environment:
       DATABASE_URL: "postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}"
-      FRONTEND_URL: "http://localhost:5173"
+      FRONTEND_URL: "${FRONTEND_URL:-http://localhost:5173}"
       RATELIMIT_STORAGE_URI: "redis://redis:6379/0"
       TOPIC_CACHE_REDIS_URL: "redis://redis:6379/1"
       WEEKLY_REPORT_ENABLED: "true"

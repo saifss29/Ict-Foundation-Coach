@@ -80,7 +80,7 @@ async function requestMessages(path, options = {}) {
     throw new Error("Your session has changed.");
   }
 
-  const response = await fetch(`http://127.0.0.1:5000/api/messages${path}`, {
+  const response = await fetch(`/api/messages${path}`, {
     ...options,
     headers: {
       ...options.headers,

@@ -22,7 +22,7 @@ const isBusy = computed(
 );
 
 async function requestClasses(path = "", options = {}) {
-  const response = await fetch(`http://127.0.0.1:5000/api/classes${path}`, {
+  const response = await fetch(`/api/classes${path}`, {
     ...options,
     headers: {
       ...options.headers,

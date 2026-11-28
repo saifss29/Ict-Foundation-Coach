@@ -171,7 +171,7 @@ async function loadDashboard() {
   now.value = Date.now();
 
   async function get(path) {
-    const response = await fetch(`http://127.0.0.1:5000${path}`, {
+    const response = await fetch(path, {
       headers: { Authorization: `Bearer ${token}` },
       signal,
     });

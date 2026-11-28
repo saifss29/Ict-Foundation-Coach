@@ -60,7 +60,7 @@ export default {
 
   actions: {
     async login({ commit }, credentials) {
-      const response = await fetch("http://127.0.0.1:5000/api/auth/login", {
+      const response = await fetch("/api/auth/login", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -87,7 +87,7 @@ export default {
         return;
       }
 
-      const response = await fetch("http://127.0.0.1:5000/api/auth/logout", {
+      const response = await fetch("/api/auth/logout", {
         method: "POST",
         headers: {
           Authorization: `Bearer ${state.accessToken}`,

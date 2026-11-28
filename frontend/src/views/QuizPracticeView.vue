@@ -6,7 +6,6 @@ import { useStore } from "vuex";
 const router = useRouter();
 const route = useRoute();
 const store = useStore();
-const API_BASE = "http://127.0.0.1:5000";
 
 const academicLevel = computed(
   () => store.state.auth.currentUser?.academic_level,
@@ -38,7 +37,7 @@ function isCurrentRequest(token) {
 }
 
 async function apiRequest(path, token, options = {}) {
-  const response = await fetch(`${API_BASE}${path}`, {
+  const response = await fetch(path, {
     ...options,
     headers: {
       ...(options.body ? { "Content-Type": "application/json" } : {}),

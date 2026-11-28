@@ -72,7 +72,7 @@ async function submitCorrection() {
     }
 
     const response = await fetch(
-      `http://127.0.0.1:5000/api/parent-reports/classes/${encodeURIComponent(
+      `/api/parent-reports/classes/${encodeURIComponent(
         props.classroomId,
       )}/students/${encodeURIComponent(props.studentId)}/email`,
       {
