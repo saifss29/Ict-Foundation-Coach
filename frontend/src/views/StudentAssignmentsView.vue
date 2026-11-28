@@ -1513,12 +1513,6 @@ button:focus-visible {
   line-height: 1.6;
 }
 
-.score {
-  color: var(--accent-color);
-  font-size: 2rem;
-  font-weight: 800;
-}
-
 .review-list {
   display: grid;
   gap: 1rem;
@@ -1678,43 +1672,7 @@ button.remove-button:hover:not(:disabled) {
     transition: none;
   }
 }
-.header-actions .back-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  margin: 0;
-  padding: 0.7rem 1rem;
-  border: 0;
-  border-radius: 8px;
-  background: #4f46e5;
-  color: #fff;
-  font: inherit;
-  text-decoration: none;
-  transition:
-    transform 0.2s ease,
-    background-color 0.2s ease;
-}
 
-.header-actions .back-link:hover {
-  background: #4338ca;
-  color: #fff;
-  transform: translateY(-2px);
-}
-
-.header-actions .back-link:active {
-  transform: scale(0.98);
-}
-
-.header-actions .back-link:focus-visible {
-  outline: 2px solid var(--accent-color);
-  outline-offset: 3px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .header-actions .back-link {
-    transition: none;
-  }
-}
 .assignments-page button,
 .assignments-page .history-link {
   border: 1px solid transparent;
