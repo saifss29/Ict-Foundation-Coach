@@ -71,7 +71,7 @@ async function api(path, method = "GET", body) {
     throw new Error("Please log in again.");
   }
 
-  const response = await fetch(`http://127.0.0.1:5000${path}`, {
+  const response = await fetch(path, {
     method,
     signal: controller.signal,
     headers: {

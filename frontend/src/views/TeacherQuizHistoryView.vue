@@ -34,7 +34,7 @@ async function loadHistory(nextPage = 1) {
 
   try {
     const response = await fetch(
-      `http://127.0.0.1:5000/api/teacher-quizzes?view=history&page=${nextPage}`,
+      `/api/teacher-quizzes?view=history&page=${nextPage}`,
       {
         headers: {
           Authorization: `Bearer ${token}`,

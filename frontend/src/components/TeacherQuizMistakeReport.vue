@@ -82,7 +82,7 @@ async function loadReport(page = 1) {
     });
 
     const response = await fetch(
-      `http://127.0.0.1:5000/api/quiz-assignments/` +
+      `/api/quiz-assignments/` +
         `${encodeURIComponent(assignmentId)}/mistake-report?${query}`,
       {
         headers: {

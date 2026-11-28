@@ -82,6 +82,7 @@ def set_maira_environment(monkeypatch):
     monkeypatch.setenv("MAIRA_PROJECT_KEY", "test-project-key")
     monkeypatch.setenv("MAIRA_ASK_URL", "https://maira.test/api/ask")
     monkeypatch.setenv("MAIRA_GPT_PROFILE_ID", "test-profile-id")
+    monkeypatch.setenv("MAIRA_SSC_ICT_PROFILE_ID", "test-ssc-profile-id")
     monkeypatch.setenv("MAIRA_MEMBER_ID", "test-member-id")
     monkeypatch.setenv("MAIRA_USER_ID", "test-user-id")
     monkeypatch.setenv("MAIRA_USER_NAME", "Test Student")

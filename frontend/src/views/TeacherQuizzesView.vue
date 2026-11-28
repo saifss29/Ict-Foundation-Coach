@@ -134,7 +134,7 @@ function firstValidationMessage(value) {
 }
 
 async function api(path, options = {}) {
-  const response = await fetch(`http://127.0.0.1:5000${path}`, {
+  const response = await fetch(path, {
     ...options,
     headers: {
       ...options.headers,

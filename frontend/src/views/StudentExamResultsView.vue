@@ -38,7 +38,7 @@ async function api(path) {
     throw new Error("Please log in again.");
   }
 
-  const response = await fetch(`http://127.0.0.1:5000${path}`, {
+  const response = await fetch(path, {
     signal: controller.signal,
     headers: {
       Authorization: `Bearer ${token}`,

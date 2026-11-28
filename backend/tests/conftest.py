@@ -9,6 +9,9 @@ TEST_JWT_SECRET = "test-jwt-secret-key-with-at-least-32-bytes"
 
 os.environ["DATABASE_URL"] = "sqlite://"
 os.environ["JWT_SECRET_KEY"] = TEST_JWT_SECRET
+os.environ["RATELIMIT_STORAGE_URI"] = "memory://"
+os.environ["TRUSTED_PROXY_HOPS"] = "0"
+os.environ["TOPIC_CACHE_ENABLED"] = "false"
 
 from app import app as flask_app
 from extensions import db, limiter

@@ -8,6 +8,7 @@ import requests
 from dotenv import load_dotenv
 from flask import Flask, jsonify, request
 from flask_cors import CORS
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 
 env_file_path = os.path.join(os.path.dirname(__file__), ".env")
@@ -76,7 +77,17 @@ from services.calendar_reminder_service import send_due_calendar_reminders
 app = Flask(__name__)
 app.config.from_object(Config)
 
-CORS(app)
+CORS(app, origins=[app.config["FRONTEND_URL"]])
+
+if app.config["TRUSTED_PROXY_HOPS"]:
+    app.wsgi_app = ProxyFix(
+        app.wsgi_app,
+        x_for=app.config["TRUSTED_PROXY_HOPS"],
+        x_proto=0,
+        x_host=0,
+        x_port=0,
+        x_prefix=0,
+    )
 
 db.init_app(app)
 migrate.init_app(app, db)

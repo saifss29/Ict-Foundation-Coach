@@ -32,7 +32,7 @@ async function requestNotifications(path = "", options = {}) {
   if (!token) return null;
 
   const response = await fetch(
-    `http://127.0.0.1:5000/api/notifications${path}`,
+    `/api/notifications${path}`,
     {
       ...options,
       headers: {

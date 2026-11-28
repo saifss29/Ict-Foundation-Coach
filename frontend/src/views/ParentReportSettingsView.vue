@@ -27,7 +27,7 @@ async function apiRequest(method = "GET", body = undefined) {
   controller = new AbortController();
 
   const response = await fetch(
-    `http://127.0.0.1:5000/api/parent-reports${
+    `/api/parent-reports${
       method === "POST" ? "/request-verification" : ""
     }`,
     {

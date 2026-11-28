@@ -7,7 +7,6 @@ const route = useRoute();
 const router = useRouter();
 const store = useStore();
 
-const API_BASE = "http://127.0.0.1:5000";
 const topicSlug = String(route.params.slug);
 
 const topic = ref(null);
@@ -147,7 +146,7 @@ async function apiRequest(path, options = {}) {
     return null;
   }
 
-  const response = await fetch(`${API_BASE}${path}`, {
+  const response = await fetch(path, {
     ...options,
     signal: requestController.signal,
     headers: {

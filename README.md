@@ -140,7 +140,7 @@ MAIRA_CALENDAR_GPT_PROFILE_ID=your_calendar_profile_id
 
 Replace the placeholders before starting the application. `MAIRA_GPT_PROFILE_ID` selects the HSC ICT profile, while `MAIRA_SSC_ICT_PROFILE_ID` selects the SSC ICT profile.
 
-Docker Compose supplies the backend database URL, Redis connection settings, and frontend URL. Additional Maira profiles may be required for other enabled subjects or AI services.
+Docker Compose supplies the backend database URL and Redis connection settings. Set `FRONTEND_URL` in the root `.env.docker` to override the default email link origin. Additional Maira profiles may be required for other enabled subjects or AI services.
 
 Real environment files are excluded from Git. Never commit actual passwords, API keys, or tokens.
 
@@ -226,13 +226,40 @@ Stop and remove the containers while preserving the database volume:
 docker compose --env-file .env.docker down
 ```
 
+## Deploy on a Linux server
+
+This setup uses a single public domain with host-level Caddy in front of the Compose frontend. The Compose frontend serves the Vue app and proxies `/api/` to Flask. Both published Compose ports bind to loopback. Keep PostgreSQL and Redis internal to Compose.
+
+1. Point your domain at the server. Install Docker Compose and Caddy. Allow inbound HTTPS and HTTP at the server firewall.
+2. Create the private environment files from Local Setup. Use fresh secrets. A random hex value for the PostgreSQL password works as-is in the database URL. In the root `.env.docker`, set `FRONTEND_URL=https://coach.example.com` and `TRUSTED_PROXY_HOPS=2` for the Caddy → Nginx → Flask path. Use your actual hostname. For local Compose without Caddy, use the default of one trusted proxy. Recheck the hop count if you add a CDN or another proxy. Set `MAIRA_REPORT_PROFILE_ID` in `backend/.env` if you enable weekly reports and `MAIRA_FEEDBACK_PROFILE_ID` if you enable AI submission feedback.
+3. Start the database and Redis, apply migrations, then bring up the web services. Run the two seed commands from Local Setup in order on a fresh database if you need the initial topics and practice questions. Take a database backup before upgrading an existing deployment.
+
+   ```bash
+   docker compose --env-file .env.docker up -d --wait db redis
+   docker compose --env-file .env.docker build backend frontend
+   docker compose --env-file .env.docker run --rm --no-deps backend flask --app app db upgrade
+   docker compose --env-file .env.docker up -d --wait backend frontend
+   ```
+
+4. Configure Caddy on the host using the same hostname.
+
+   ```caddyfile
+   coach.example.com {
+       reverse_proxy 127.0.0.1:5173
+   }
+   ```
+
+5. Open `https://coach.example.com` from another device. Check `/api/health`, sign in as a test student and teacher, and verify that password-reset and email-verification links use the HTTPS domain. Enable the weekly report worker separately once its settings are ready.
+
+For a school rollout, decide how teacher accounts are approved, schedule `flask --app app send-calendar-reminders` if you enable reminders, and verify a PostgreSQL backup restore.
+
 ## Current Limitations
 
 - AI features require valid Maira credentials, profiles, and accessible datasets.
 - Email features require a working SMTP configuration.
 - Learning coverage depends on the seeded topics and configured AI datasets.
 - AI-generated explanations, questions, and feedback can contain mistakes and should be reviewed.
-- The included Docker configuration supports local development and demonstration. Public deployment requires separate production configuration.
+- The public deployment example uses a single Linux server and external HTTPS termination.
 
 ## Author
 
