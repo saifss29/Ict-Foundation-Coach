@@ -312,6 +312,67 @@ async function loadAssignments(nextPage = page.value, append = false) {
   }
 }
 
+async function removeAssignment(assignment) {
+  if (
+    assignment.can_remove !== true ||
+    props.historyView ||
+    loading.value ||
+    actionBusy.value ||
+    confirmationBusy.value ||
+    historyLoading.value ||
+    reviewLoading.value ||
+    activeAttempt.value
+  ) {
+    return;
+  }
+
+  const token = store.state.auth.accessToken;
+  confirmationBusy.value = true;
+
+  try {
+    const accepted = await confirmAction({
+      title: "Move this quiz to History?",
+      message: `You can still find "${assignment.quiz_title}" and its attempts in Quiz History.`,
+      confirmText: "Move to History",
+      cancelText: "Cancel",
+      variant: "danger",
+    });
+
+    if (!accepted || disposed || store.state.auth.accessToken !== token) return;
+
+    actionBusy.value = true;
+    errorMessage.value = "";
+    removeMessage.value = "";
+
+    try {
+      await api(
+        `/api/quiz-assignments/${encodeURIComponent(assignment.id)}/remove`,
+        "PATCH",
+        {},
+      );
+
+      if (disposed || store.state.auth.accessToken !== token) return;
+
+      assignments.value = assignments.value.filter(
+        (item) => item.id !== assignment.id,
+      );
+      removeMessage.value = "Quiz moved to History.";
+      await loadAssignments();
+    } catch (error) {
+      if (!disposed) {
+        errorMessage.value = errorText(
+          error,
+          "Could not move quiz to History.",
+        );
+      }
+    } finally {
+      actionBusy.value = false;
+    }
+  } finally {
+    confirmationBusy.value = false;
+  }
+}
+
 async function startQuiz(assignmentId) {
   if (
     actionBusy.value ||
@@ -1249,6 +1310,7 @@ onUnmounted(() => {
                 assignment.can_remove !== true ||
                 loading ||
                 actionBusy ||
+                confirmationBusy ||
                 historyLoading ||
                 reviewLoading ||
                 Boolean(activeAttempt)
